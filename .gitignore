@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+oh_modules/
+
+# Local environment and credentials
+local.properties
+.env
+.env.*
+!.env.example
+.npmrc
+.ohpmrc
+.ohos/
+
+# HarmonyOS signing material
+*.p12
+*.cer
+*.csr
+*.p7b
+*.jks
+*.keystore
+
+# DevEco Studio / Hvigor generated files
+.idea/
+*.iml
+.hvigor/
+build/
+.preview/
+.cxx/
+.test/
+.appanalyzer/
+.clangd/
+.clang-format/
+.clang-tidy/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.swp
+*~
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Keep the dependency lock file under version control.
+!oh-package-lock.json5
