@@ -163,6 +163,38 @@
     {
       "name": "medicine_not_found",
       "value": "药品不存在"
+    },
+    {
+      "name": "normal_label",
+      "value": "正常"
+    },
+    {
+      "name": "empty_list",
+      "value": "暂无药品，点击右上角「新增」录入"
+    },
+    {
+      "name": "empty_detail",
+      "value": "选择左侧药品，查看或编辑详情"
+    },
+    {
+      "name": "pending_summary",
+      "value": "待处理"
+    },
+    {
+      "name": "save_pending",
+      "value": "保存中…"
+    },
+    {
+      "name": "expiry_hint_expired",
+      "value": "该日期已过期，保存后不创建提醒"
+    },
+    {
+      "name": "expiry_hint_soon",
+      "value": "保存后将按到期前 7 天与到期当天提醒"
+    },
+    {
+      "name": "expiry_hint_normal",
+      "value": "到期前 7 天与到期当天提醒"
     }
   ]
 }

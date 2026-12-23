@@ -1,15 +1,15 @@
-import router from '@ohos.router';
-import { promptAction } from '@kit.ArkUI';
+import { NavPathStack, promptAction } from '@kit.ArkUI';
 import { Medicine } from '../model/Medicine';
 import { MedicineService } from '../service/MedicineService';
 import { ReminderService } from '../service/ReminderService';
-import { dateToEpochDay } from '../common/DateUtils';
+import { dateToEpochDay, diffDays } from '../common/DateUtils';
+import { Space, Radius } from '../theme/Theme';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-@Entry
 @Component
-struct EditMedicine {
+export struct EditMedicinePage {
+  pathStack: NavPathStack = new NavPathStack();
   @State medicineId: number = 0;
   @State name: string = '';
   @State spec: string = '';
@@ -17,24 +17,43 @@ struct EditMedicine {
   @State batchNo: string = '';
   @State expiryDate: Date = new Date();
   @State isEdit: boolean = false;
+  @State nameError: string = '';
+  @State saving: boolean = false;
+  @State titleText: string = '新增药品';
   private original: Medicine | null = null;
 
   aboutToAppear(): void {
-    const params = router.getParams() as Record<string, Object>;
-    if (params !== undefined && params['medicineId'] !== undefined) {
-      this.medicineId = Number(params['medicineId'] as number);
-    }
-    if (this.medicineId > 0) {
-      this.isEdit = true;
+    this.readParams();
+  }
+
+  private readParams(): void {
+    const arr = this.pathStack.getParamByName('EditMedicine') as Record<string, Object>[];
+    const id = (arr !== undefined && arr.length > 0) ? Number(arr[arr.length - 1]['medicineId'] ?? 0) : 0;
+    this.medicineId = id;
+    this.isEdit = id > 0;
+    this.titleText = this.isEdit ? '编辑药品' : '新增药品';
+    this.nameError = '';
+    if (this.isEdit) {
       this.loadMedicine();
+    } else {
+      this.resetForm();
     }
+  }
+
+  private resetForm(): void {
+    this.original = null;
+    this.name = '';
+    this.spec = '';
+    this.quantityText = '';
+    this.batchNo = '';
+    this.expiryDate = new Date();
   }
 
   async loadMedicine(): Promise<void> {
     const m = await MedicineService.get(this.medicineId);
     if (m === null) {
       promptAction.showToast({ message: $r('app.string.medicine_not_found') });
-      router.back();
+      this.pathStack.pop();
       return;
     }
     this.original = m;
@@ -45,35 +64,57 @@ struct EditMedicine {
     this.expiryDate = new Date(m.expiryDay * MS_PER_DAY);
   }
 
+  private expiryHint(): ResourceStr {
+    const d = diffDays(dateToEpochDay(this.expiryDate));
+    if (d < 0) {
+      return $r('app.string.expiry_hint_expired');
+    }
+    if (d <= 7) {
+      return $r('app.string.expiry_hint_soon');
+    }
+    return $r('app.string.expiry_hint_normal');
+  }
+
   private async save(): Promise<void> {
-    if (this.name.trim().length === 0) {
-      promptAction.showToast({ message: $r('app.string.name_required') });
+    if (this.saving) {
       return;
     }
-    const expiryDay = dateToEpochDay(this.expiryDate);
-    const m = new Medicine();
-    m.id = this.medicineId;
-    m.name = this.name.trim();
-    m.spec = this.spec.trim();
-    m.batchNo = this.batchNo.trim();
-    const quantity = Number(this.quantityText.trim());
-    m.quantity = this.quantityText.trim().length === 0 ? 0 : Math.floor(quantity);
-    m.expiryDay = expiryDay;
-    if (this.original !== null) {
-      m.handled = this.original.handled;
-      m.reminderT7 = this.original.reminderT7;
-      m.reminderT0 = this.original.reminderT0;
-      m.createdAt = this.original.createdAt;
+    if (this.name.trim().length === 0) {
+      this.nameError = '请输入药品名称';
+      return;
     }
+    this.saving = true;
+    try {
+      const expiryDay = dateToEpochDay(this.expiryDate);
+      const m = new Medicine();
+      m.id = this.medicineId;
+      m.name = this.name.trim();
+      m.spec = this.spec.trim();
+      m.batchNo = this.batchNo.trim();
+      const quantity = Number(this.quantityText.trim());
+      m.quantity = this.quantityText.trim().length === 0 ? 0 : Math.floor(quantity);
+      m.expiryDay = expiryDay;
+      if (this.original !== null) {
+        m.handled = this.original.handled;
+        m.reminderT7 = this.original.reminderT7;
+        m.reminderT0 = this.original.reminderT0;
+        m.createdAt = this.original.createdAt;
+      }
 
-    let toSave = m;
-    const expiryChanged = this.original === null || this.original.expiryDay !== expiryDay;
-    if (expiryChanged && !m.handled) {
-      toSave = await ReminderService.applyFor(m);
+      let toSave = m;
+      const expiryChanged = this.original === null || this.original.expiryDay !== expiryDay;
+      if (expiryChanged && !m.handled) {
+        toSave = await ReminderService.applyFor(m);
+      }
+      await MedicineService.save(toSave);
+      promptAction.showToast({ message: $r('app.string.saved') });
+      this.pathStack.pop();
+    } catch (err) {
+      console.error(`save failed: ${(err as Error).message}`);
+      promptAction.showToast({ message: '保存失败，请重试' });
+    } finally {
+      this.saving = false;
     }
-    await MedicineService.save(toSave);
-    promptAction.showToast({ message: $r('app.string.saved') });
-    router.back();
   }
 
   private async deleteMedicine(): Promise<void> {
@@ -82,7 +123,7 @@ struct EditMedicine {
     }
     await MedicineService.delete(this.medicineId);
     promptAction.showToast({ message: $r('app.string.deleted') });
-    router.back();
+    this.pathStack.pop();
   }
 
   private confirmDelete(): void {
@@ -90,8 +131,8 @@ struct EditMedicine {
       title: $r('app.string.delete_confirm_title'),
       message: $r('app.string.delete_confirm_message'),
       buttons: [
-        { text: $r('app.string.cancel'), color: '#182431' },
-        { text: $r('app.string.delete'), color: '#E84026' }
+        { text: $r('app.string.cancel'), color: $r('app.color.text_primary') },
+        { text: $r('app.string.delete'), color: $r('app.color.status_danger') }
       ]
     }).then((result) => {
       if (result.index === 1) {
@@ -103,99 +144,138 @@ struct EditMedicine {
   }
 
   @Builder
-  private titleBar() {
-    Row() {
-      Text($r('app.string.back'))
-        .fontSize(16)
-        .fontColor($r('app.color.primary'))
-        .onClick(() => {
-          router.back();
-        })
-      Blank()
-      Text(this.isEdit ? $r('app.string.edit_medicine') : $r('app.string.add_medicine'))
-        .fontSize(18)
-        .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.text_primary'))
-      Blank()
-      Text($r('app.string.save'))
-        .fontSize(16)
-        .fontColor($r('app.color.primary'))
-        .onClick(() => {
-          this.save();
-        })
-    }
-    .width('100%')
-    .padding({ left: 16, right: 16, top: 12, bottom: 12 })
-  }
-
-  @Builder
-  private field(label: ResourceStr, value: string, hint: ResourceStr, onChange: (text: string) => void) {
-    Column({ space: 6 }) {
-      Text(label)
-        .fontSize(14)
-        .fontColor($r('app.color.text_secondary'))
+  field(label: ResourceStr, value: string, hint: ResourceStr, required: boolean, error: string,
+    onChange: (text: string) => void) {
+    Column({ space: Space.xs }) {
+      Row({ space: 2 }) {
+        Text(label)
+          .fontSize(14)
+          .fontColor($r('app.color.text_secondary'))
+        if (required) {
+          Text('*')
+            .fontSize(14)
+            .fontColor($r('app.color.status_danger'))
+        }
+      }
       TextInput({ text: value, placeholder: hint })
         .fontSize(16)
         .fontColor($r('app.color.text_primary'))
+        .height(48)
+        .borderRadius(Radius.input)
         .backgroundColor($r('app.color.bg_card'))
         .onChange((text: string) => {
           onChange(text);
         })
+      if (error.length > 0) {
+        Text(error)
+          .fontSize(12)
+          .fontColor($r('app.color.status_danger'))
+      }
+    }
+    .alignItems(HorizontalAlign.Start)
+    .width('100%')
+  }
+
+  @Builder
+  expiryField() {
+    Column({ space: Space.xs }) {
+      Row({ space: 2 }) {
+        Text($r('app.string.expiry_label'))
+          .fontSize(14)
+          .fontColor($r('app.color.text_secondary'))
+        Text('*')
+          .fontSize(14)
+          .fontColor($r('app.color.status_danger'))
+      }
+      DatePicker({
+        start: new Date('1900-01-31'),
+        end: new Date('2100-12-31'),
+        selected: this.expiryDate
+      })
+        .borderRadius(Radius.input)
+        .backgroundColor($r('app.color.bg_card'))
+        .onDateChange((value: Date) => {
+          this.expiryDate = value;
+        })
+      Text(this.expiryHint())
+        .fontSize(12)
+        .fontColor($r('app.color.text_tertiary'))
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
   }
 
   build() {
-    Column() {
-      this.titleBar()
-      Scroll() {
-        Column({ space: 16 }) {
-          this.field($r('app.string.name_label'), this.name, $r('app.string.name_label'), (text: string) => {
-            this.name = text;
-          })
-          this.field($r('app.string.spec_label'), this.spec, $r('app.string.spec_label'), (text: string) => {
-            this.spec = text;
-          })
-          this.field($r('app.string.quantity_label'), this.quantityText, $r('app.string.quantity_label'), (text: string) => {
-            this.quantityText = text;
-          })
-          this.field($r('app.string.batch_label'), this.batchNo, $r('app.string.batch_label'), (text: string) => {
-            this.batchNo = text;
-          })
-          Column({ space: 6 }) {
-            Text($r('app.string.expiry_label'))
-              .fontSize(14)
-              .fontColor($r('app.color.text_secondary'))
-            DatePicker({
-              start: new Date('1900-01-31'),
-              end: new Date('2100-12-31'),
-              selected: this.expiryDate
-            })
-              .onDateChange((value: Date) => {
-                this.expiryDate = value;
+    NavDestination() {
+      Column() {
+        Scroll() {
+          Column({ space: Space.lg }) {
+            this.field($r('app.string.name_label'), this.name, $r('app.string.name_label'), true, this.nameError,
+              (text: string) => {
+                this.name = text;
+                if (this.nameError.length > 0) {
+                  this.nameError = '';
+                }
               })
+            this.field($r('app.string.spec_label'), this.spec, $r('app.string.spec_label'), false, '',
+              (text: string) => {
+                this.spec = text;
+              })
+            this.field($r('app.string.quantity_label'), this.quantityText, $r('app.string.quantity_label'), false, '',
+              (text: string) => {
+                this.quantityText = text;
+              })
+            this.field($r('app.string.batch_label'), this.batchNo, $r('app.string.batch_label'), false, '',
+              (text: string) => {
+                this.batchNo = text;
+              })
+            this.expiryField()
           }
-          .alignItems(HorizontalAlign.Start)
           .width('100%')
+          .padding({ left: Space.pageMargin, right: Space.pageMargin, top: Space.sm, bottom: Space.xl })
+        }
+        .layoutWeight(1)
+        .align(Alignment.Top)
+        .scrollBar(BarState.Off)
+
+        Row({ space: Space.md }) {
           if (this.isEdit) {
             Button($r('app.string.delete_medicine'))
-              .width('100%')
-              .backgroundColor($r('app.color.bg_card'))
+              .fontSize(15)
               .fontColor($r('app.color.status_danger'))
+              .height(48)
+              .padding({ left: Space.lg, right: Space.lg })
+              .borderRadius(Radius.input)
+              .backgroundColor($r('app.color.status_danger_bg'))
               .onClick(() => {
                 this.confirmDelete();
               })
           }
+          Blank()
+          Button(this.saving ? $r('app.string.save_pending') : $r('app.string.save'))
+            .fontSize(15)
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.on_primary'))
+            .height(48)
+            .layoutWeight(1)
+            .borderRadius(Radius.input)
+            .backgroundColor($r('app.color.primary'))
+            .enabled(!this.saving)
+            .onClick(() => {
+              this.save();
+            })
         }
         .width('100%')
-        .padding({ left: 16, right: 16, top: 8, bottom: 24 })
+        .padding({ left: Space.pageMargin, right: Space.pageMargin, top: Space.sm, bottom: Space.md })
+        .backgroundColor($r('app.color.bg_page'))
       }
-      .layoutWeight(1)
-      .align(Alignment.Top)
+      .width('100%')
+      .height('100%')
+      .backgroundColor($r('app.color.bg_page'))
     }
-    .width('100%')
-    .height('100%')
-    .backgroundColor($r('app.color.bg_page'))
+    .title(this.titleText)
+    .onShown(() => {
+      this.readParams();
+    })
   }
 }

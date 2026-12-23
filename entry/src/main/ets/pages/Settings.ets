@@ -1,10 +1,9 @@
-import router from '@ohos.router';
 import { common } from '@kit.AbilityKit';
 import { notificationManager } from '@kit.NotificationKit';
+import { Space, Radius } from '../theme/Theme';
 
-@Entry
 @Component
-struct Settings {
+export struct SettingsPage {
   @State notifyEnabled: boolean = false;
 
   aboutToAppear(): void {
@@ -30,7 +29,7 @@ struct Settings {
   }
 
   @Builder
-  private row(label: ResourceStr, value: ResourceStr) {
+  row(label: ResourceStr, value: ResourceStr) {
     Row() {
       Text(label)
         .fontSize(16)
@@ -41,13 +40,13 @@ struct Settings {
         .fontColor($r('app.color.text_secondary'))
     }
     .width('100%')
-    .padding(16)
-    .borderRadius(12)
+    .padding(Space.lg)
+    .borderRadius(Radius.card)
     .backgroundColor($r('app.color.bg_card'))
   }
 
   @Builder
-  private notifyRow() {
+  notifyRow() {
     Row() {
       Text($r('app.string.notification'))
         .fontSize(16)
@@ -59,49 +58,43 @@ struct Settings {
       if (!this.notifyEnabled) {
         Button($r('app.string.go_enable'))
           .fontSize(13)
-          .height(30)
-          .margin({ left: 12 })
-          .backgroundColor($r('app.color.bg_page'))
           .fontColor($r('app.color.primary'))
+          .height(32)
+          .padding({ left: Space.md, right: Space.md })
+          .margin({ left: Space.md })
+          .borderRadius(Radius.pill)
+          .backgroundColor($r('app.color.primary_subtle'))
           .onClick(() => {
             this.openSettings();
           })
       }
     }
     .width('100%')
-    .padding(16)
-    .borderRadius(12)
+    .padding(Space.lg)
+    .borderRadius(Radius.card)
     .backgroundColor($r('app.color.bg_card'))
   }
 
   build() {
-    Column({ space: 12 }) {
-      Row() {
-        Text($r('app.string.back'))
-          .fontSize(16)
-          .fontColor($r('app.color.primary'))
-          .onClick(() => {
-            router.back();
-          })
-        Blank()
-        Text($r('app.string.settings_title'))
-          .fontSize(18)
-          .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.text_primary'))
-        Blank()
-        Blank()
+    NavDestination() {
+      Scroll() {
+        Column({ space: Space.md }) {
+          this.notifyRow()
+          this.row($r('app.string.reminder_rule'), $r('app.string.reminder_rule_value'))
+          this.row($r('app.string.data_note'), $r('app.string.data_note_value'))
+          this.row($r('app.string.about'), $r('app.string.about_value'))
+        }
+        .width('100%')
+        .padding({ left: Space.pageMargin, right: Space.pageMargin, top: Space.sm, bottom: Space.xl })
       }
       .width('100%')
-      .padding({ left: 16, right: 16, top: 12, bottom: 12 })
-
-      this.notifyRow()
-      this.row($r('app.string.reminder_rule'), $r('app.string.reminder_rule_value'))
-      this.row($r('app.string.data_note'), $r('app.string.data_note_value'))
-      this.row($r('app.string.about'), $r('app.string.about_value'))
+      .height('100%')
+      .scrollBar(BarState.Off)
+      .backgroundColor($r('app.color.bg_page'))
     }
-    .width('100%')
-    .height('100%')
-    .padding({ left: 16, right: 16, top: 8 })
-    .backgroundColor($r('app.color.bg_page'))
+    .title('设置')
+    .onShown(() => {
+      this.refresh();
+    })
   }
 }

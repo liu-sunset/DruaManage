@@ -1,4 +1,4 @@
-import router from '@ohos.router';
+import { NavPathStack } from '@kit.ArkUI';
 import { notificationManager } from '@kit.NotificationKit';
 import { Medicine, MedicineStatus } from '../model/Medicine';
 import { MedicineService } from '../service/MedicineService';
@@ -6,6 +6,9 @@ import { ReminderService } from '../service/ReminderService';
 import { diffDays, formatEpochDay, todayEpochDay } from '../common/DateUtils';
 import { statusOf } from '../common/StatusUtils';
 import { buildReminderPlan } from '../common/ReminderPlan';
+import { EditMedicinePage } from './EditMedicine';
+import { SettingsPage } from './Settings';
+import { Space, Radius, MotionDuration } from '../theme/Theme';
 
 @Entry
 @Component
@@ -14,21 +17,50 @@ struct Index {
   @State handled: Medicine[] = [];
   @State activeTab: number = 0;
   @State notificationEnabled: boolean = true;
+  @State selectedId: number = 0;
+  @StorageLink('pendingMedicineId') @Watch('onPendingMedicine') pendingMedicineId: number = -1;
+  pathStack: NavPathStack = new NavPathStack();
 
   aboutToAppear(): void {
     this.loadData();
     this.checkNotification();
+    this.consumePendingMedicine();
   }
 
   onPageShow(): void {
     this.loadData();
   }
 
+  onPendingMedicine(): void {
+    this.consumePendingMedicine();
+  }
+
+  private consumePendingMedicine(): void {
+    if (this.pendingMedicineId > 0) {
+      const id = this.pendingMedicineId;
+      this.pendingMedicineId = -1;
+      this.openEdit(id);
+    }
+  }
+
+  private openEdit(id: number): void {
+    this.selectedId = id;
+    const name = 'EditMedicine';
+    this.pathStack.removeByName(name);
+    this.pathStack.pushPathByName(name, { medicineId: id });
+  }
+
+  private openSettings(): void {
+    if (!this.pathStack.getAllPathName().includes('Settings')) {
+      this.pathStack.pushPathByName('Settings', {});
+    }
+  }
+
   async loadData(): Promise<void> {
     const active = await MedicineService.list(false);
     const done = await MedicineService.list(true);
     this.unhandled = this.sorted(active);
-    this.handled = done;
+    this.handled = this.sorted(done);
     ReminderService.reconcile().then(() => {
       return MedicineService.list(false);
     }).then((list: Medicine[]) => {
@@ -72,25 +104,16 @@ struct Index {
   }
 
   private expiringCount(): number {
-    const today = todayEpochDay();
-    let count = 0;
-    for (const m of this.unhandled) {
-      if (statusOf(m.expiryDay, today) === MedicineStatus.EXPIRING) {
-        count++;
-      }
-    }
-    return count;
+    return this.byStatus(MedicineStatus.EXPIRING).length;
   }
 
   private expiredCount(): number {
+    return this.byStatus(MedicineStatus.EXPIRED).length;
+  }
+
+  private byStatus(status: MedicineStatus): Medicine[] {
     const today = todayEpochDay();
-    let count = 0;
-    for (const m of this.unhandled) {
-      if (statusOf(m.expiryDay, today) === MedicineStatus.EXPIRED) {
-        count++;
-      }
-    }
-    return count;
+    return this.unhandled.filter((m: Medicine) => statusOf(m.expiryDay, today) === status);
   }
 
   private statusColor(status: MedicineStatus): ResourceColor {
@@ -126,67 +149,117 @@ struct Index {
   }
 
   @Builder
-  private header() {
-    Row() {
+  PageMap(name: string) {
+    if (name === 'EditMedicine') {
+      EditMedicinePage({ pathStack: this.pathStack })
+    } else if (name === 'Settings') {
+      SettingsPage()
+    }
+  }
+
+  @Builder
+  homeContent() {
+    Column() {
+      this.header()
+      Column({ space: Space.md }) {
+        this.summaryCard()
+        if (!this.notificationEnabled) {
+          this.notifyBanner()
+        }
+        this.tabs()
+      }
+      .width('100%')
+      .padding({ left: Space.pageMargin, right: Space.pageMargin })
+      if (this.activeTab === 0) {
+        if (this.unhandled.length === 0) {
+          this.emptyState($r('app.string.empty_list'))
+        } else {
+          this.unhandledList()
+        }
+      } else {
+        if (this.handled.length === 0) {
+          this.emptyState($r('app.string.empty_detail'))
+        } else {
+          this.handledList()
+        }
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor($r('app.color.bg_page'))
+  }
+
+  @Builder
+  header() {
+    Row({ space: Space.sm }) {
       Text($r('app.string.home_title'))
         .fontSize(24)
         .fontWeight(FontWeight.Bold)
         .fontColor($r('app.color.text_primary'))
       Blank()
       Text($r('app.string.settings_title'))
-        .fontSize(16)
-        .fontColor($r('app.color.primary'))
-        .margin({ right: 20 })
+        .fontSize(15)
+        .fontColor($r('app.color.text_primary'))
+        .padding({ left: Space.md, right: Space.md, top: Space.sm, bottom: Space.sm })
+        .borderRadius(Radius.pill)
+        .backgroundColor($r('app.color.bg_card'))
         .onClick(() => {
-          router.pushUrl({ url: 'pages/Settings' });
+          this.openSettings();
         })
-      Text($r('app.string.new_medicine'))
-        .fontSize(16)
+      Button($r('app.string.new_medicine'))
+        .fontSize(15)
         .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.primary'))
+        .fontColor($r('app.color.on_primary'))
+        .height(38)
+        .padding({ left: Space.lg, right: Space.lg })
+        .borderRadius(Radius.pill)
+        .backgroundColor($r('app.color.primary'))
         .onClick(() => {
-          router.pushUrl({ url: 'pages/EditMedicine' });
+          this.openEdit(0);
         })
     }
     .width('100%')
-    .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+    .padding({ left: Space.pageMargin, right: Space.pageMargin, top: Space.md, bottom: Space.sm })
   }
 
   @Builder
-  private summaryCard() {
-    Row() {
-      Column({ space: 4 }) {
-        Text(`${this.expiringCount()}`)
-          .fontSize(28)
-          .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.status_warning'))
-        Text($r('app.string.expiring_count_label'))
-          .fontSize(14)
-          .fontColor($r('app.color.text_secondary'))
+  summaryCard() {
+    Column({ space: Space.sm }) {
+      Text($r('app.string.pending_summary'))
+        .fontSize(13)
+        .fontColor($r('app.color.text_secondary'))
+      Row() {
+        this.stat(this.expiringCount(), $r('app.color.status_warning'), $r('app.string.expiring_count_label'))
+        Divider().vertical(true).height(36).color($r('app.color.divider'))
+        this.stat(this.expiredCount(), $r('app.color.status_danger'), $r('app.string.expired_count_label'))
       }
-      .layoutWeight(1)
-      Divider().vertical(true).height(36).color($r('app.color.divider'))
-      Column({ space: 4 }) {
-        Text(`${this.expiredCount()}`)
-          .fontSize(28)
-          .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.status_danger'))
-        Text($r('app.string.expired_count_label'))
-          .fontSize(14)
-          .fontColor($r('app.color.text_secondary'))
-      }
-      .layoutWeight(1)
+      .width('100%')
     }
     .width('100%')
-    .padding(16)
-    .borderRadius(16)
+    .padding(Space.lg)
+    .borderRadius(Radius.card)
     .backgroundColor($r('app.color.bg_card'))
-    .margin({ left: 16, right: 16, top: 4 })
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
-  private notifyBanner() {
-    Row({ space: 8 }) {
+  stat(count: number, color: ResourceColor, label: ResourceStr) {
+    Column({ space: 2 }) {
+      Text(`${count}`)
+        .fontSize(28)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(color)
+      Text(label)
+        .fontSize(13)
+        .fontColor($r('app.color.text_secondary'))
+    }
+    .layoutWeight(1)
+    .alignItems(HorizontalAlign.Center)
+  }
+
+  @Builder
+  notifyBanner() {
+    Row({ space: Space.sm }) {
       Text($r('app.string.notify_off_banner'))
         .fontSize(14)
         .fontColor($r('app.color.text_primary'))
@@ -196,64 +269,102 @@ struct Index {
         .fontColor($r('app.color.primary'))
     }
     .width('100%')
-    .padding(12)
-    .borderRadius(12)
-    .backgroundColor($r('app.color.bg_card'))
-    .margin({ left: 16, right: 16, top: 8 })
+    .padding({ left: Space.lg, right: Space.lg, top: Space.md, bottom: Space.md })
+    .borderRadius(Radius.card)
+    .backgroundColor($r('app.color.status_warning_bg'))
     .onClick(() => {
-      router.pushUrl({ url: 'pages/Settings' });
+      this.openSettings();
     })
+    .transition(TransitionEffect.OPACITY.animation({ duration: MotionDuration.short }))
   }
 
   @Builder
-  private tabs() {
-    Row({ space: 8 }) {
-      Text($r('app.string.tab_unhandled'))
-        .fontSize(16)
-        .fontColor(this.activeTab === 0 ? $r('app.color.primary') : $r('app.color.text_secondary'))
-        .fontWeight(this.activeTab === 0 ? FontWeight.Medium : FontWeight.Normal)
-        .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-        .borderRadius(18)
-        .backgroundColor(this.activeTab === 0 ? $r('app.color.bg_card') : Color.Transparent)
-        .onClick(() => {
-          this.activeTab = 0;
-        })
-      Text($r('app.string.tab_handled'))
-        .fontSize(16)
-        .fontColor(this.activeTab === 1 ? $r('app.color.primary') : $r('app.color.text_secondary'))
-        .fontWeight(this.activeTab === 1 ? FontWeight.Medium : FontWeight.Normal)
-        .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-        .borderRadius(18)
-        .backgroundColor(this.activeTab === 1 ? $r('app.color.bg_card') : Color.Transparent)
-        .onClick(() => {
-          this.activeTab = 1;
-        })
+  tabs() {
+    Row({ space: Space.sm }) {
+      this.tab($r('app.string.tab_unhandled'), 0)
+      this.tab($r('app.string.tab_handled'), 1)
     }
     .width('100%')
-    .padding({ left: 16, right: 16, top: 12 })
+    .padding({ left: 2, right: 2, top: 2, bottom: 2 })
   }
 
   @Builder
-  private listSection(list: Medicine[], isUnhandled: boolean) {
-    List({ space: 8 }) {
-      ForEach(list, (item: Medicine) => {
+  tab(label: ResourceStr, index: number) {
+    Text(label)
+      .fontSize(15)
+      .fontWeight(this.activeTab === index ? FontWeight.Medium : FontWeight.Normal)
+      .fontColor(this.activeTab === index ? $r('app.color.primary') : $r('app.color.text_secondary'))
+      .textAlign(TextAlign.Center)
+      .padding({ left: Space.lg, right: Space.lg, top: Space.sm, bottom: Space.sm })
+      .borderRadius(Radius.pill)
+      .backgroundColor(this.activeTab === index ? $r('app.color.bg_card') : Color.Transparent)
+      .onClick(() => {
+        this.activeTab = index;
+      })
+  }
+
+  @Builder
+  unhandledList() {
+    List({ space: Space.sm }) {
+      this.section($r('app.string.expiring_count_label'), MedicineStatus.EXPIRING)
+      this.section($r('app.string.expired_count_label'), MedicineStatus.EXPIRED)
+      this.section($r('app.string.normal_label'), MedicineStatus.NORMAL)
+    }
+    .width('100%')
+    .layoutWeight(1)
+    .padding({ left: Space.pageMargin, right: Space.pageMargin, top: Space.sm, bottom: Space.sm })
+    .scrollBar(BarState.Off)
+  }
+
+  @Builder
+  section(label: ResourceStr, status: MedicineStatus) {
+    if (this.byStatus(status).length > 0) {
+      ListItemGroup({ header: this.sectionHeader(label, this.byStatus(status).length) }) {
+        ForEach(this.byStatus(status), (item: Medicine) => {
+          ListItem() {
+            this.itemRow(item, true)
+          }
+        }, (item: Medicine) => item.id.toString())
+      }
+    }
+  }
+
+  @Builder
+  sectionHeader(label: ResourceStr, count: number) {
+    Row({ space: Space.xs }) {
+      Text(label)
+        .fontSize(13)
+        .fontColor($r('app.color.text_secondary'))
+      Text(`${count}`)
+        .fontSize(13)
+        .fontColor($r('app.color.text_tertiary'))
+    }
+    .width('100%')
+    .padding({ top: Space.sm, bottom: Space.xs })
+  }
+
+  @Builder
+  handledList() {
+    List({ space: Space.sm }) {
+      ForEach(this.handled, (item: Medicine) => {
         ListItem() {
-          this.itemRow(item, isUnhandled)
+          this.itemRow(item, false)
         }
       }, (item: Medicine) => item.id.toString())
     }
     .width('100%')
     .layoutWeight(1)
-    .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+    .padding({ left: Space.pageMargin, right: Space.pageMargin, top: Space.sm, bottom: Space.sm })
+    .scrollBar(BarState.Off)
   }
 
   @Builder
-  private itemRow(item: Medicine, isUnhandled: boolean) {
-    Row({ space: 12 }) {
+  itemRow(item: Medicine, isUnhandled: boolean) {
+    Row({ space: Space.md }) {
       Circle({ width: 10, height: 10 })
         .fill(this.statusColor(statusOf(item.expiryDay)))
       Column({ space: 4 }) {
-        Row({ space: 8 }) {
+        Row({ space: Space.sm }) {
           Text(item.name)
             .fontSize(17)
             .fontWeight(FontWeight.Medium)
@@ -274,6 +385,9 @@ struct Index {
           Text($r('app.string.not_built_warning'))
             .fontSize(12)
             .fontColor($r('app.color.status_warning'))
+            .padding({ left: Space.sm, right: Space.sm, top: 2, bottom: 2 })
+            .borderRadius(Radius.pill)
+            .backgroundColor($r('app.color.status_warning_bg'))
         }
       }
       .alignItems(HorizontalAlign.Start)
@@ -281,42 +395,47 @@ struct Index {
       if (isUnhandled) {
         Button($r('app.string.buy_new'))
           .fontSize(13)
-          .height(30)
-          .backgroundColor($r('app.color.bg_page'))
           .fontColor($r('app.color.primary'))
+          .height(32)
+          .padding({ left: Space.md, right: Space.md })
+          .borderRadius(Radius.pill)
+          .backgroundColor($r('app.color.primary_subtle'))
           .onClick(() => {
             this.markHandled(item);
           })
       }
     }
     .width('100%')
-    .padding(14)
-    .borderRadius(14)
-    .backgroundColor($r('app.color.bg_card'))
+    .padding(Space.lg)
+    .borderRadius(Radius.card)
+    .backgroundColor(this.selectedId === item.id ? $r('app.color.primary_subtle') : $r('app.color.bg_card'))
     .onClick(() => {
-      router.pushUrl({
-        url: 'pages/EditMedicine',
-        params: { medicineId: item.id }
-      });
+      this.openEdit(item.id);
     })
   }
 
-  build() {
-    Column() {
-      this.header()
-      this.summaryCard()
-      if (!this.notificationEnabled) {
-        this.notifyBanner()
-      }
-      this.tabs()
-      if (this.activeTab === 0) {
-        this.listSection(this.unhandled, true)
-      } else {
-        this.listSection(this.handled, false)
-      }
+  @Builder
+  emptyState(message: ResourceStr) {
+    Column({ space: Space.sm }) {
+      Text(message)
+        .fontSize(14)
+        .fontColor($r('app.color.text_tertiary'))
+        .textAlign(TextAlign.Center)
     }
     .width('100%')
-    .height('100%')
-    .backgroundColor($r('app.color.bg_page'))
+    .layoutWeight(1)
+    .justifyContent(FlexAlign.Center)
+    .padding(Space.xl)
+    .transition(TransitionEffect.OPACITY.animation({ duration: MotionDuration.short }))
+  }
+
+  build() {
+    Navigation(this.pathStack) {
+      this.homeContent()
+    }
+    .mode(NavigationMode.Auto)
+    .navBarWidth('360vp')
+    .hideTitleBar(true)
+    .navDestination(this.PageMap)
   }
 }

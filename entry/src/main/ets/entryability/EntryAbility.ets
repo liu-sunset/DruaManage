@@ -1,6 +1,6 @@
 import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { router, window } from '@kit.ArkUI';
+import { window } from '@kit.ArkUI';
 import { notificationManager } from '@kit.NotificationKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { DbHelper } from '../db/DbHelper';
@@ -14,6 +14,7 @@ export default class EntryAbility extends UIAbility {
   private windowReady: boolean = false;
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    AppStorage.setOrCreate<number>('pendingMedicineId', -1);
     DbHelper.init(this.context).then(() => {
       hilog.info(DOMAIN, TAG, 'DbHelper initialized');
       this.readMedicineId(want);
@@ -85,12 +86,7 @@ export default class EntryAbility extends UIAbility {
     }
     const id = this.pendingMedicineId;
     this.pendingMedicineId = -1;
-    router.pushUrl({
-      url: 'pages/EditMedicine',
-      params: { medicineId: id }
-    }).catch((err: BusinessError) => {
-      hilog.error(DOMAIN, TAG, 'route to EditMedicine failed: %{public}s', err.message);
-    });
+    AppStorage.setOrCreate<number>('pendingMedicineId', id);
   }
 
   private requestNotificationAuthorization(): void {

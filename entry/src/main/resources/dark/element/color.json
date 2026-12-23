@@ -39,6 +39,34 @@
     {
       "name": "status_success",
       "value": "#3DD68C"
+    },
+    {
+      "name": "on_primary",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "bg_card_pressed",
+      "value": "#242424"
+    },
+    {
+      "name": "text_tertiary",
+      "value": "#66FFFFFF"
+    },
+    {
+      "name": "primary_subtle",
+      "value": "#1A3D7FFF"
+    },
+    {
+      "name": "status_danger_bg",
+      "value": "#1AFF6B62"
+    },
+    {
+      "name": "status_warning_bg",
+      "value": "#1AFFB03A"
+    },
+    {
+      "name": "status_success_bg",
+      "value": "#1A3DD68C"
     }
   ]
 }
