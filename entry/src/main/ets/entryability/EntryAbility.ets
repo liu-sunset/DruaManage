@@ -6,22 +6,27 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { DbHelper } from '../db/DbHelper';
 import { ReminderService } from '../service/ReminderService';
 import { ReminderSettingsService } from '../service/ReminderSettingsService';
+import { MedicationReminderService } from '../service/MedicationReminderService';
 
 const DOMAIN = 0x0000;
 const TAG = 'EntryAbility';
 
 export default class EntryAbility extends UIAbility {
   private pendingMedicineId: number = -1;
+  private pendingMedicationPlanId: number = -1;
   private windowReady: boolean = false;
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     AppStorage.setOrCreate<number>('pendingMedicineId', -1);
+    AppStorage.setOrCreate<number>('pendingMedicationPlanId', -1);
     AppStorage.setOrCreate<number>('medicineDataVersion', 0);
     ReminderSettingsService.init(this.context);
     DbHelper.init(this.context).then(() => {
       hilog.info(DOMAIN, TAG, 'DbHelper initialized');
       this.readMedicineId(want);
+      this.readMedicationPlanId(want);
       this.tryRoutePendingMedicine();
+      this.tryRoutePendingMedication();
     }).catch((err: BusinessError) => {
       hilog.error(DOMAIN, TAG, 'DbHelper init failed: %{public}s', err.message);
     });
@@ -41,6 +46,7 @@ export default class EntryAbility extends UIAbility {
       this.windowReady = true;
       this.requestNotificationAuthorization();
       this.tryRoutePendingMedicine();
+      this.tryRoutePendingMedication();
     });
 
     try {
@@ -58,6 +64,9 @@ export default class EntryAbility extends UIAbility {
     ReminderService.reconcile().catch((err: BusinessError) => {
       hilog.warn(DOMAIN, TAG, 'reconcile failed: %{public}s', err.message);
     });
+    MedicationReminderService.reconcile().catch((err: BusinessError) => {
+      hilog.warn(DOMAIN, TAG, 'medication reconcile failed: %{public}s', err.message);
+    });
   }
 
   onBackground(): void {
@@ -66,7 +75,9 @@ export default class EntryAbility extends UIAbility {
 
   onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     this.readMedicineId(want);
+    this.readMedicationPlanId(want);
     this.tryRoutePendingMedicine();
+    this.tryRoutePendingMedication();
   }
 
   private readMedicineId(want: Want): void {
@@ -83,6 +94,20 @@ export default class EntryAbility extends UIAbility {
     }
   }
 
+  private readMedicationPlanId(want: Want): void {
+    const parameters = want.parameters;
+    if (parameters === undefined) {
+      return;
+    }
+    const value = parameters['medicationPlanId'];
+    if (value !== undefined) {
+      const id = Number(`${value}`);
+      if (Number.isFinite(id) && id > 0) {
+        this.pendingMedicationPlanId = id;
+      }
+    }
+  }
+
   private tryRoutePendingMedicine(): void {
     if (!this.windowReady || this.pendingMedicineId <= 0) {
       return;
@@ -90,6 +115,15 @@ export default class EntryAbility extends UIAbility {
     const id = this.pendingMedicineId;
     this.pendingMedicineId = -1;
     AppStorage.setOrCreate<number>('pendingMedicineId', id);
+  }
+
+  private tryRoutePendingMedication(): void {
+    if (!this.windowReady || this.pendingMedicationPlanId <= 0) {
+      return;
+    }
+    const id = this.pendingMedicationPlanId;
+    this.pendingMedicationPlanId = -1;
+    AppStorage.setOrCreate<number>('pendingMedicationPlanId', id);
   }
 
   private requestNotificationAuthorization(): void {

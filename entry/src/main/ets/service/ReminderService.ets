@@ -10,6 +10,8 @@ import { ReminderSettingsService } from './ReminderSettingsService';
 import { buildReminderPlan, isFirstReminderDue } from '../common/ReminderPlan';
 import { allocateReminderSlots, ReminderSlot } from '../common/ReminderAllocator';
 import { diffDays, minutesOfDay, todayEpochDay } from '../common/DateUtils';
+import { isExpiryNotificationId } from '../common/ReminderOwnership';
+import { ReminderMutationLock } from '../common/ReminderMutationLock';
 
 const DOMAIN = 0x0000;
 const TAG = 'ReminderService';
@@ -222,16 +224,18 @@ export class ReminderService {
 
   private static async runReconcile(): Promise<void> {
     try {
-      do {
-        ReminderService.reconcileQueued = false;
-        const force = ReminderService.forceRebuild;
-        ReminderService.forceRebuild = false;
-        if (force) {
-          await ReminderService.rebuildForCurrentSettings();
-        } else {
-          await ReminderService.reconcileOnce();
-        }
-      } while (ReminderService.reconcileQueued || ReminderService.forceRebuild);
+      await ReminderMutationLock.run(async (): Promise<void> => {
+        do {
+          ReminderService.reconcileQueued = false;
+          const force = ReminderService.forceRebuild;
+          ReminderService.forceRebuild = false;
+          if (force) {
+            await ReminderService.rebuildForCurrentSettings();
+          } else {
+            await ReminderService.reconcileOnce();
+          }
+        } while (ReminderService.reconcileQueued || ReminderService.forceRebuild);
+      });
     } catch (err) {
       const e = err as BusinessError;
       hilog.error(DOMAIN, TAG, 'reconcile failed, code=%{public}d message=%{public}s', e.code, e.message);
@@ -324,7 +328,10 @@ export class ReminderService {
     }
 
     for (const info of valid) {
-      if (!ReminderService.isTracked(medicines, info.reminderId)) {
+      // Only expiry reminders belong to this reconciler. Medication reminders use a disjoint ID range.
+      const notificationId = info.reminderReq.notificationId === undefined ? 0 : info.reminderReq.notificationId;
+      if (isExpiryNotificationId(notificationId) &&
+        !ReminderService.isTracked(medicines, info.reminderId)) {
         await ReminderService.tryCancel(info.reminderId);
       }
     }
@@ -374,7 +381,22 @@ export class ReminderService {
   private static async rebuildAll(medicines: Medicine[], today: number, settings: ReminderSettings,
     now: Date): Promise<boolean> {
     try {
-      await reminderAgentManager.cancelAllReminders();
+      // Never cancelAllReminders: it would also wipe medication plans owned by another reconciler.
+      const valid = await reminderAgentManager.getAllValidReminders();
+      for (const info of valid) {
+        const notificationId = info.reminderReq.notificationId === undefined ? 0 : info.reminderReq.notificationId;
+        if (isExpiryNotificationId(notificationId)) {
+          await ReminderService.tryCancel(info.reminderId);
+        }
+      }
+      for (const m of medicines) {
+        if (m.reminderT7 > 0) {
+          await ReminderService.tryCancel(m.reminderT7);
+        }
+        if (m.reminderT0 > 0) {
+          await ReminderService.tryCancel(m.reminderT0);
+        }
+      }
     } catch (err) {
       const e = err as BusinessError;
       hilog.warn(DOMAIN, TAG, 'cancelAllReminders failed, code=%{public}d message=%{public}s', e.code, e.message);
@@ -427,4 +449,3 @@ export class ReminderService {
     return true;
   }
 }
-

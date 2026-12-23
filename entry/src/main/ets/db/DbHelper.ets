@@ -19,6 +19,46 @@ const CREATE_TABLE = `CREATE TABLE IF NOT EXISTS medicine (
   updated_at INTEGER NOT NULL
 )`;
 
+const CREATE_MEDICATION_TABLES = [
+  `CREATE TABLE IF NOT EXISTS medication_plan (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL DEFAULT '',
+    time_minutes INTEGER NOT NULL,
+    deleted_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS medication_plan_item (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    plan_id INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    deleted_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS medication_checkin (
+    plan_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
+    day_key TEXT NOT NULL,
+    status INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (plan_id, item_id, day_key)
+  )`,
+  `CREATE TABLE IF NOT EXISTS medication_reminder_slot (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    plan_id INTEGER NOT NULL,
+    slot_minutes INTEGER NOT NULL,
+    notification_id INTEGER NOT NULL UNIQUE,
+    system_reminder_id INTEGER,
+    UNIQUE (plan_id, slot_minutes)
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_med_plan_active ON medication_plan(deleted_at, time_minutes)',
+  'CREATE INDEX IF NOT EXISTS idx_med_item_plan ON medication_plan_item(plan_id, deleted_at, position)',
+  'CREATE INDEX IF NOT EXISTS idx_med_checkin_day ON medication_checkin(day_key, plan_id)',
+  'CREATE INDEX IF NOT EXISTS idx_med_slot_plan ON medication_reminder_slot(plan_id)'
+];
+
 export class DbHelper {
   private static readonly database: AsyncSingleton<relationalStore.RdbStore> =
     new AsyncSingleton<relationalStore.RdbStore>('DbHelper');
@@ -41,6 +81,9 @@ export class DbHelper {
     await DbHelper.ensureFirstRemindedColumn(store);
     await store.executeSql('CREATE INDEX IF NOT EXISTS idx_medicine_expiry ON medicine(expiry_day)');
     await store.executeSql('CREATE INDEX IF NOT EXISTS idx_medicine_handled ON medicine(handled)');
+    for (const sql of CREATE_MEDICATION_TABLES) {
+      await store.executeSql(sql);
+    }
     return store;
   }
 

@@ -1,0 +1,405 @@
+import { common } from '@kit.AbilityKit';
+import { promptAction } from '@kit.ArkUI';
+import { notificationManager } from '@kit.NotificationKit';
+import {
+  MedicationCheckStatus,
+  MedicationDayItem,
+  MedicationDayPlan,
+  MedicationToday
+} from '../model/Medication';
+import { MedicationService } from '../service/MedicationService';
+import { MedicationReminderService } from '../service/MedicationReminderService';
+import { formatMedicationTime, localDayKey } from '../common/MedicationRules';
+import { MedicationRouteParam } from '../common/RouteParams';
+import { Space, Radius } from '../theme/Theme';
+
+@Component
+export struct TodayMedicationPage {
+  pathStack: NavPathStack = new NavPathStack();
+  @Prop focusPlanId: number = 0;
+  @State today: MedicationToday = new MedicationToday();
+  @State loading: boolean = true;
+  @State errorText: string = '';
+  @State reminderError: string = '';
+  @State notifyEnabled: boolean = true;
+  @State busyKey: string = '';
+  @StorageLink('medicationDataVersion') @Watch('onDataChanged') medicationDataVersion: number = 0;
+  private activeDay: string = '';
+  private dayTimer: number = -1;
+
+  aboutToAppear(): void {
+    this.loadToday();
+    this.refreshNotification();
+    if (this.dayTimer < 0) {
+      this.dayTimer = setInterval(() => {
+        if (localDayKey(new Date()) !== this.activeDay) {
+          this.loadToday();
+        }
+      }, 30000);
+    }
+  }
+
+  aboutToDisappear(): void {
+    if (this.dayTimer >= 0) {
+      clearInterval(this.dayTimer);
+      this.dayTimer = -1;
+    }
+  }
+
+  onPageShow(): void {
+    this.loadToday();
+    this.refreshNotification();
+    this.openFocusedPlan();
+  }
+
+  onDataChanged(): void {
+    this.loadToday();
+  }
+
+  private openFocusedPlan(): void {
+    if (this.focusPlanId <= 0 || this.loading) {
+      return;
+    }
+    const exists = this.today.plans.some((plan: MedicationDayPlan) => plan.id === this.focusPlanId);
+    if (!exists) {
+      this.focusPlanId = 0;
+    }
+  }
+
+  private async refreshNotification(): Promise<void> {
+    try {
+      this.notifyEnabled = await notificationManager.isNotificationEnabled();
+    } catch (err) {
+      this.notifyEnabled = false;
+    }
+  }
+
+  private async loadToday(): Promise<void> {
+    try {
+      const day = localDayKey(new Date());
+      this.activeDay = day;
+      this.today = await MedicationService.getToday(day);
+      this.errorText = '';
+      this.reminderError = MedicationReminderService.lastError;
+    } catch (err) {
+      this.errorText = '今日用药加载失败，请下拉或稍后重试';
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private async reconcileReminders(): Promise<void> {
+    await MedicationReminderService.reconcile();
+    this.reminderError = MedicationReminderService.lastError;
+    await this.loadToday();
+  }
+
+  private async openNotificationSettings(): Promise<void> {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      await notificationManager.openNotificationSettingsWithResult(context);
+    } catch (err) {
+      console.error('open notification settings failed: ' + JSON.stringify(err));
+    }
+    await this.refreshNotification();
+    await this.reconcileReminders();
+  }
+
+  private async setStatus(planId: number, item: MedicationDayItem, status: MedicationCheckStatus): Promise<void> {
+    if (this.busyKey.length > 0) {
+      return;
+    }
+    this.busyKey = planId.toString() + '_' + item.id.toString();
+    try {
+      await MedicationService.setCheckin(planId, item.id, localDayKey(new Date()), status);
+      await this.reconcileReminders();
+      if (status === MedicationCheckStatus.SKIPPED) {
+        promptAction.showToast({ message: '今天已跳过这一项，提醒已更新' });
+      } else {
+        promptAction.showToast({ message: '打卡成功' });
+      }
+    } catch (err) {
+      promptAction.showToast({ message: (err as Error).message });
+    } finally {
+      this.busyKey = '';
+    }
+  }
+
+  private async undo(planId: number, item: MedicationDayItem): Promise<void> {
+    if (this.busyKey.length > 0) {
+      return;
+    }
+    this.busyKey = planId.toString() + '_' + item.id.toString();
+    try {
+      await MedicationService.clearCheckin(planId, item.id, localDayKey(new Date()));
+      await this.reconcileReminders();
+      promptAction.showToast({ message: '已撤销打卡' });
+    } catch (err) {
+      promptAction.showToast({ message: '撤销失败，请重试' });
+    } finally {
+      this.busyKey = '';
+    }
+  }
+
+  private openEditPlan(planId: number): void {
+    this.pathStack.removeByName('EditMedication');
+    this.pathStack.pushPathByName('EditMedication', new MedicationRouteParam(planId));
+  }
+
+  private progressText(plan: MedicationDayPlan): string {
+    if (plan.completed) {
+      return '今日已全部完成';
+    }
+    return '已服 ' + plan.takenCount + '/' + plan.items.length +
+      (plan.skippedCount > 0 ? ' · 跳过 ' + plan.skippedCount : '');
+  }
+
+  private itemKey(plan: MedicationDayPlan, item: MedicationDayItem): string {
+    return plan.id.toString() + '_' + item.id.toString() + '_' + item.status.toString() + '_' + this.busyKey;
+  }
+
+  private planKey(plan: MedicationDayPlan): string {
+    return plan.id.toString() + '_' + plan.takenCount.toString() + '_' + plan.skippedCount.toString() + '_' +
+      plan.completed.toString() + '_' + (this.focusPlanId === plan.id).toString();
+  }
+
+  @Builder
+  statusBanner() {
+    if (!this.notifyEnabled || this.reminderError.length > 0) {
+      Column({ space: Space.sm }) {
+        if (!this.notifyEnabled) {
+          Row({ space: Space.sm }) {
+            Text('系统通知未开启，到点后无法收到用药提醒。')
+              .fontSize(14)
+              .fontColor($r('app.color.text_primary'))
+              .layoutWeight(1)
+            Button('去开启')
+              .fontSize(13)
+              .height(32)
+              .fontColor($r('app.color.primary'))
+              .backgroundColor($r('app.color.primary_subtle'))
+              .onClick(() => {
+                this.openNotificationSettings();
+              })
+          }
+          .width('100%')
+        }
+        if (this.reminderError.length > 0) {
+          Row({ space: Space.sm }) {
+            Text('提醒暂未生效：' + this.reminderError)
+              .fontSize(13)
+              .fontColor($r('app.color.status_danger'))
+              .layoutWeight(1)
+            Button('重试')
+              .fontSize(13)
+              .height(32)
+              .fontColor($r('app.color.status_danger'))
+              .backgroundColor(Color.Transparent)
+              .onClick(() => {
+                this.reconcileReminders();
+              })
+          }
+          .width('100%')
+        }
+      }
+      .width('100%')
+      .padding(Space.md)
+      .borderRadius(Radius.card)
+      .backgroundColor($r('app.color.status_warning_bg'))
+    }
+  }
+
+  @Builder
+  actionButton(label: string, primary: boolean, action: () => void) {
+    Button(label)
+      .fontSize(13)
+      .fontWeight(FontWeight.Medium)
+      .fontColor(primary ? $r('app.color.on_primary') : $r('app.color.text_secondary'))
+      .height(34)
+      .padding({ left: Space.md, right: Space.md })
+      .borderRadius(Radius.pill)
+      .backgroundColor(primary ? $r('app.color.primary') : $r('app.color.bg_page'))
+      .onClick(action)
+  }
+
+  @Builder
+  planCard(plan: MedicationDayPlan) {
+    Column({ space: Space.md }) {
+      Row({ space: Space.sm }) {
+        Column({ space: 2 }) {
+          Text(plan.name)
+            .fontSize(18)
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.text_primary'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          Text('每天 ' + formatMedicationTime(plan.timeMinutes) + ' · ' + this.progressText(plan))
+            .fontSize(13)
+            .fontColor(plan.completed ? $r('app.color.status_success') : $r('app.color.text_secondary'))
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+        Button('编辑')
+          .fontSize(13)
+          .height(34)
+          .padding({ left: Space.md, right: Space.md })
+          .fontColor($r('app.color.primary'))
+          .backgroundColor($r('app.color.primary_subtle'))
+          .onClick(() => {
+            this.openEditPlan(plan.id);
+          })
+      }
+      .width('100%')
+
+      ForEach(plan.items, (item: MedicationDayItem) => {
+        Row({ space: Space.sm }) {
+          Text(item.status === MedicationCheckStatus.TAKEN ? '✓' : (item.status === MedicationCheckStatus.SKIPPED ? '—' : '○'))
+            .fontSize(20)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(item.status === MedicationCheckStatus.TAKEN ? $r('app.color.status_success') :
+              (item.status === MedicationCheckStatus.SKIPPED ? $r('app.color.text_tertiary') : $r('app.color.status_warning')))
+            .width(28)
+            .textAlign(TextAlign.Center)
+          Text(item.text)
+            .fontSize(16)
+            .fontColor(item.status === MedicationCheckStatus.PENDING ? $r('app.color.text_primary') :
+              $r('app.color.text_secondary'))
+            .decoration({
+              type: item.status === MedicationCheckStatus.PENDING ? TextDecorationType.None : TextDecorationType.LineThrough
+            })
+            .layoutWeight(1)
+          if (item.status === MedicationCheckStatus.PENDING) {
+            this.actionButton('已服', true, () => {
+              this.setStatus(plan.id, item, MedicationCheckStatus.TAKEN);
+            })
+            this.actionButton('跳过', false, () => {
+              this.setStatus(plan.id, item, MedicationCheckStatus.SKIPPED);
+            })
+          } else {
+            Text(item.status === MedicationCheckStatus.TAKEN ? '已服' : '今日跳过')
+              .fontSize(12)
+              .fontColor(item.status === MedicationCheckStatus.TAKEN ? $r('app.color.status_success') : $r('app.color.text_tertiary'))
+              .padding({ left: Space.sm, right: Space.sm, top: 4, bottom: 4 })
+              .borderRadius(Radius.pill)
+              .backgroundColor(item.status === MedicationCheckStatus.TAKEN ? $r('app.color.status_success_bg') : $r('app.color.bg_page'))
+            Button('撤销')
+              .fontSize(12)
+              .height(30)
+              .padding({ left: Space.sm, right: Space.sm })
+              .fontColor($r('app.color.text_secondary'))
+              .backgroundColor(Color.Transparent)
+              .enabled(this.busyKey.length === 0)
+              .onClick(() => {
+                this.undo(plan.id, item);
+              })
+          }
+        }
+        .width('100%')
+        .padding({ left: Space.sm, right: Space.xs, top: Space.sm, bottom: Space.sm })
+        .borderRadius(Radius.input)
+        .backgroundColor($r('app.color.bg_page'))
+        .opacity(item.status === MedicationCheckStatus.TAKEN ? 0.78 : 1)
+      }, (item: MedicationDayItem) => this.itemKey(plan, item))
+    }
+    .width('100%')
+    .padding(Space.lg)
+    .borderRadius(Radius.card)
+    .backgroundColor($r('app.color.bg_card'))
+    .border({
+      width: this.focusPlanId === plan.id ? 1.5 : 0,
+      color: $r('app.color.primary')
+    })
+  }
+
+  @Builder
+  emptyState() {
+    Column({ space: Space.md }) {
+      Text('还没有用药计划')
+        .fontSize(18)
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.text_primary'))
+      Text('把每天要吃的药列成清单，到点后每 30 分钟提醒一次，\n吃完一项就打卡一项。')
+        .fontSize(14)
+        .fontColor($r('app.color.text_secondary'))
+        .textAlign(TextAlign.Center)
+        .lineHeight(22)
+      Button('新增用药计划')
+        .fontSize(15)
+        .height(44)
+        .padding({ left: Space.xl, right: Space.xl })
+        .fontColor($r('app.color.on_primary'))
+        .backgroundColor($r('app.color.primary'))
+        .onClick(() => {
+          this.openEditPlan(0);
+        })
+    }
+    .width('100%')
+    .padding({ top: 88, left: Space.xl, right: Space.xl })
+    .alignItems(HorizontalAlign.Center)
+  }
+
+  build() {
+    NavDestination() {
+      Column({ space: Space.md }) {
+        if (this.today.plans.length > 0) {
+          Row() {
+            Column({ space: 2 }) {
+              Text(this.today.dayKey)
+                .fontSize(13)
+                .fontColor($r('app.color.text_secondary'))
+              Text(this.today.completedCount === this.today.totalCount ? '今天全部完成，做得好！' :
+                '待完成 ' + this.today.pendingCount + ' 项')
+                .fontSize(22)
+                .fontWeight(FontWeight.Bold)
+                .fontColor($r('app.color.text_primary'))
+            }
+            .alignItems(HorizontalAlign.Start)
+            .layoutWeight(1)
+            Button('新增计划')
+              .fontSize(14)
+              .height(40)
+              .padding({ left: Space.lg, right: Space.lg })
+              .fontColor($r('app.color.on_primary'))
+              .backgroundColor($r('app.color.primary'))
+              .onClick(() => {
+                this.openEditPlan(0);
+              })
+          }
+          .width('100%')
+        }
+        this.statusBanner()
+        if (this.errorText.length > 0) {
+          Text(this.errorText)
+            .fontSize(14)
+            .fontColor($r('app.color.status_danger'))
+            .width('100%')
+        }
+        if (this.loading) {
+          Text('正在加载…')
+            .fontSize(14)
+            .fontColor($r('app.color.text_secondary'))
+            .padding({ top: Space.xl })
+        } else if (this.today.plans.length === 0) {
+          this.emptyState()
+        } else {
+          List({ space: Space.md }) {
+            ForEach(this.today.plans, (plan: MedicationDayPlan) => {
+              ListItem() {
+                this.planCard(plan)
+              }
+            }, (plan: MedicationDayPlan) => this.planKey(plan))
+          }
+          .width('100%')
+          .layoutWeight(1)
+          .scrollBar(BarState.Off)
+        }
+      }
+      .width('100%')
+      .height('100%')
+      .padding({ left: Space.pageMargin, right: Space.pageMargin, top: Space.md, bottom: Space.sm })
+      .backgroundColor($r('app.color.bg_page'))
+    }
+    .title('今日用药')
+  }
+}
+

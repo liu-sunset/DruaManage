@@ -3,11 +3,18 @@ import { Medicine, MedicineStatus } from '../model/Medicine';
 import { MedicineService } from '../service/MedicineService';
 import { ReminderService } from '../service/ReminderService';
 import { ReminderSettingsService } from '../service/ReminderSettingsService';
+import { MedicationService } from '../service/MedicationService';
+import { MedicationReminderService } from '../service/MedicationReminderService';
+import { MedicationToday } from '../model/Medication';
 import { diffDays, formatEpochDay, minutesOfDay, todayEpochDay } from '../common/DateUtils';
 import { countdownText, statusOf } from '../common/StatusUtils';
 import { buildReminderPlan } from '../common/ReminderPlan';
 import { MedicineRouteParam, EmptyRouteParam } from '../common/RouteParams';
+import { MedicationRouteParam } from '../common/RouteParams';
+import { localDayKey } from '../common/MedicationRules';
 import { EditMedicinePage } from './EditMedicine';
+import { EditMedicationPage } from './EditMedication';
+import { TodayMedicationPage } from './TodayMedication';
 import { SettingsPage } from './Settings';
 import { Space, Radius, MotionDuration } from '../theme/Theme';
 
@@ -19,22 +26,37 @@ struct Index {
   @State activeTab: number = 0;
   @State notificationEnabled: boolean = true;
   @State selectedId: number = 0;
+  @State focusMedicationPlanId: number = 0;
+  @State medicationToday: MedicationToday = new MedicationToday();
   @StorageLink('pendingMedicineId') @Watch('onPendingMedicine') pendingMedicineId: number = -1;
   @StorageLink('medicineDataVersion') @Watch('onMedicineDataChanged') medicineDataVersion: number = 0;
+  @StorageLink('pendingMedicationPlanId') @Watch('onPendingMedication') pendingMedicationPlanId: number = -1;
+  @StorageLink('medicationDataVersion') @Watch('onMedicationDataChanged') medicationDataVersion: number = 0;
   pathStack: NavPathStack = new NavPathStack();
 
   aboutToAppear(): void {
     this.loadData();
+    this.loadMedicationToday();
     this.checkNotification();
     this.consumePendingMedicine();
+    this.consumePendingMedication();
   }
 
   onPageShow(): void {
     this.loadData();
+    this.loadMedicationToday();
   }
 
   onPendingMedicine(): void {
     this.consumePendingMedicine();
+  }
+
+  onPendingMedication(): void {
+    this.consumePendingMedication();
+  }
+
+  onMedicationDataChanged(): void {
+    this.loadMedicationToday();
   }
 
   onMedicineDataChanged(): void {
@@ -48,6 +70,29 @@ struct Index {
       const id = this.pendingMedicineId;
       this.pendingMedicineId = -1;
       this.openEdit(id);
+    }
+  }
+
+  private consumePendingMedication(): void {
+    if (this.pendingMedicationPlanId > 0) {
+      const id = this.pendingMedicationPlanId;
+      this.pendingMedicationPlanId = -1;
+      this.openMedicationToday(id);
+    }
+  }
+
+  private openMedicationToday(planId: number): void {
+    this.selectedId = 0;
+    this.focusMedicationPlanId = planId;
+    this.pathStack.removeByName('TodayMedication');
+    this.pathStack.pushPathByName('TodayMedication', new MedicationRouteParam(planId));
+  }
+
+  private async loadMedicationToday(): Promise<void> {
+    try {
+      this.medicationToday = await MedicationService.getToday(localDayKey(new Date()));
+    } catch (err) {
+      console.error(`load medication today failed: ${(err as Error).message}`);
     }
   }
 
@@ -76,6 +121,13 @@ struct Index {
       this.applyUnhandled(list);
     }).catch((err: Error) => {
       console.error(`reconcile failed: ${err.message}`);
+    });
+    MedicationReminderService.reconcile().then(() => {
+      return MedicationService.getToday(localDayKey(new Date()));
+    }).then((today: MedicationToday) => {
+      this.medicationToday = today;
+    }).catch((err: Error) => {
+      console.error(`medication reconcile failed: ${err.message}`);
     });
   }
 
@@ -154,6 +206,10 @@ struct Index {
   PageMap(name: string) {
     if (name === 'EditMedicine') {
       EditMedicinePage({ pathStack: this.pathStack })
+    } else if (name === 'EditMedication') {
+      EditMedicationPage({ pathStack: this.pathStack })
+    } else if (name === 'TodayMedication') {
+      TodayMedicationPage({ pathStack: this.pathStack, focusPlanId: this.focusMedicationPlanId })
     } else if (name === 'Settings') {
       SettingsPage()
     }
@@ -163,6 +219,7 @@ struct Index {
   homeContent() {
     Column() {
       this.header()
+      this.medicationSummary()
       Column({ space: Space.md }) {
         if (!this.notificationEnabled) {
           this.notifyBanner()
@@ -188,6 +245,49 @@ struct Index {
     .width('100%')
     .height('100%')
     .backgroundColor($r('app.color.bg_page'))
+  }
+
+  @Builder
+  medicationSummary() {
+    Row({ space: Space.md }) {
+      Column({ space: 4 }) {
+        Text('今日用药')
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.text_primary'))
+        if (this.medicationToday.plans.length === 0) {
+          Text('还没有计划，制定每天要吃的药')
+            .fontSize(13)
+            .fontColor($r('app.color.text_secondary'))
+        } else if (this.medicationToday.completedCount === this.medicationToday.totalCount) {
+          Text('今天 ' + this.medicationToday.totalCount + ' 项已全部完成')
+            .fontSize(13)
+            .fontColor($r('app.color.status_success'))
+        } else {
+          Text('还有 ' + this.medicationToday.pendingCount + ' 项待完成 · 共 ' +
+            this.medicationToday.totalCount + ' 项')
+            .fontSize(13)
+            .fontColor($r('app.color.status_warning'))
+        }
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+      Text(this.medicationToday.plans.length > 0 && this.medicationToday.pendingCount > 0 ? '去打卡' : '查看计划')
+        .fontSize(13)
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.primary'))
+        .padding({ left: Space.md, right: Space.md, top: Space.sm, bottom: Space.sm })
+        .borderRadius(Radius.pill)
+        .backgroundColor($r('app.color.primary_subtle'))
+    }
+    .width('calc(100% - 32vp)')
+    .padding(Space.lg)
+    .borderRadius(Radius.card)
+    .backgroundColor($r('app.color.bg_card'))
+    .margin({ left: Space.pageMargin, right: Space.pageMargin, bottom: Space.sm })
+    .onClick(() => {
+      this.openMedicationToday(0);
+    })
   }
 
   @Builder

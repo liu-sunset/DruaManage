@@ -4,6 +4,7 @@ import statusUtilsTest from './StatusUtils.test';
 import reminderPlanTest from './ReminderPlan.test';
 import asyncSingletonTest from './AsyncSingleton.test';
 import medicineFormUtilsTest from './MedicineFormUtils.test';
+import medicationRulesTest from './MedicationRules.test';
 
 export default function testsuite() {
   localUnitTest();
@@ -12,4 +13,5 @@ export default function testsuite() {
   reminderPlanTest();
   asyncSingletonTest();
   medicineFormUtilsTest();
+  medicationRulesTest();
 }

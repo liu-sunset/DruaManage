@@ -8,3 +8,11 @@ export class MedicineRouteParam {
 
 export class EmptyRouteParam {
 }
+
+export class MedicationRouteParam {
+  planId: number = 0;
+
+  constructor(planId: number) {
+    this.planId = planId;
+  }
+}
