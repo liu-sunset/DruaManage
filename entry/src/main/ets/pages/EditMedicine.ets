@@ -79,7 +79,12 @@ export struct EditMedicinePage {
     if (d <= settings.advanceDays) {
       return $r('app.string.expiry_hint_soon');
     }
-    return $r('app.string.expiry_hint_normal');
+    return '';
+  }
+
+  private showExpiryHint(): boolean {
+    const d = diffDays(dateToEpochDay(this.expiryDate));
+    return d <= ReminderSettingsService.get().advanceDays;
   }
 
   private async save(): Promise<void> {
@@ -170,7 +175,7 @@ export struct EditMedicinePage {
   }
 
   @Builder
-  field(label: ResourceStr, value: string, hint: ResourceStr, required: boolean, error: string,
+  field(label: Resource, value: string, required: boolean, error: string,
     onChange: (text: string) => void) {
     Column({ space: Space.xs }) {
       Row({ space: 2 }) {
@@ -183,7 +188,8 @@ export struct EditMedicinePage {
             .fontColor($r('app.color.status_danger'))
         }
       }
-      TextInput({ text: value, placeholder: hint })
+      TextInput({ text: value })
+        .accessibilityText(label)
         .fontSize(16)
         .fontColor($r('app.color.text_primary'))
         .height(48)
@@ -218,14 +224,17 @@ export struct EditMedicinePage {
         end: new Date('2100-12-31'),
         selected: this.expiryDate
       })
+        .accessibilityText($r('app.string.expiry_label'))
         .borderRadius(Radius.input)
         .backgroundColor($r('app.color.bg_card'))
         .onDateChange((value: Date) => {
           this.expiryDate = value;
         })
-      Text(this.expiryHint())
-        .fontSize(12)
-        .fontColor($r('app.color.text_tertiary'))
+      if (this.showExpiryHint()) {
+        Text(this.expiryHint())
+          .fontSize(12)
+          .fontColor($r('app.color.text_tertiary'))
+      }
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
@@ -236,22 +245,22 @@ export struct EditMedicinePage {
       Column() {
         Scroll() {
           Column({ space: Space.lg }) {
-            this.field($r('app.string.name_label'), this.name, $r('app.string.name_label'), true, this.nameError,
+            this.field($r('app.string.name_label'), this.name, true, this.nameError,
               (text: string) => {
                 this.name = text;
                 if (this.nameError.length > 0) {
                   this.nameError = '';
                 }
               })
-            this.field($r('app.string.spec_label'), this.spec, $r('app.string.spec_label'), false, '',
+            this.field($r('app.string.spec_label'), this.spec, false, '',
               (text: string) => {
                 this.spec = text;
               })
-            this.field($r('app.string.quantity_label'), this.quantityText, $r('app.string.quantity_label'), false, '',
+            this.field($r('app.string.quantity_label'), this.quantityText, false, '',
               (text: string) => {
                 this.quantityText = text;
               })
-            this.field($r('app.string.batch_label'), this.batchNo, $r('app.string.batch_label'), false, '',
+            this.field($r('app.string.batch_label'), this.batchNo, false, '',
               (text: string) => {
                 this.batchNo = text;
               })
@@ -266,7 +275,7 @@ export struct EditMedicinePage {
 
         Row({ space: Space.md }) {
           if (this.isEdit) {
-            Button($r('app.string.delete_medicine'))
+            Button($r('app.string.delete'))
               .fontSize(15)
               .fontColor($r('app.color.status_danger'))
               .height(48)

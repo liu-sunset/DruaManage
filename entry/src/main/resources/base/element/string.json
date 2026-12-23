@@ -37,10 +37,6 @@
       "value": "新增药品"
     },
     {
-      "name": "delete_medicine",
-      "value": "删除药品"
-    },
-    {
       "name": "delete_confirm_title",
       "value": "删除药品"
     },
@@ -58,7 +54,7 @@
     },
     {
       "name": "buy_new",
-      "value": "已购新药"
+      "value": "已购"
     },
     {
       "name": "tab_unhandled",
@@ -78,7 +74,7 @@
     },
     {
       "name": "notify_off_banner",
-      "value": "通知未开启，点击去开启"
+      "value": "通知未开启"
     },
     {
       "name": "not_built_warning",
@@ -114,7 +110,7 @@
     },
     {
       "name": "data_note_value",
-      "value": "保存在本机，请保持系统备份开启"
+      "value": "仅存本机"
     },
     {
       "name": "about",
@@ -122,7 +118,7 @@
     },
     {
       "name": "about_value",
-      "value": "药期提醒 v1.0.0"
+      "value": "v1.0.0"
     },
     {
       "name": "back",
@@ -170,15 +166,11 @@
     },
     {
       "name": "empty_list",
-      "value": "暂无药品，点击右上角「新增」录入"
+      "value": "暂无药品"
     },
     {
       "name": "empty_detail",
-      "value": "选择左侧药品，查看或编辑详情"
-    },
-    {
-      "name": "pending_summary",
-      "value": "待处理"
+      "value": "暂无记录"
     },
     {
       "name": "save_pending",
@@ -186,39 +178,23 @@
     },
     {
       "name": "expiry_hint_expired",
-      "value": "该日期已过期，保存后不创建提醒"
+      "value": "已过期，不会创建提醒"
     },
     {
       "name": "expiry_hint_soon",
-      "value": "已进入提醒期，保存后将立即提醒一次，并在到期日再次提醒"
-    },
-    {
-      "name": "expiry_hint_normal",
-      "value": "进入提醒期时会提醒一次，到期日当天再次提醒"
+      "value": "保存后立即提醒"
     },
     {
       "name": "reminder_plan_title",
-      "value": "提醒方案"
-    },
-    {
-      "name": "reminder_plan_subtitle",
-      "value": "进入提醒期时提醒一次，到期日当天再次提醒"
+      "value": "提醒"
     },
     {
       "name": "advance_days_label",
-      "value": "进入提醒期"
-    },
-    {
-      "name": "advance_days_hint",
-      "value": "距过期不超过该天数时进入提醒期"
+      "value": "提前提醒"
     },
     {
       "name": "reminder_time_label",
-      "value": "到期日提醒时间"
-    },
-    {
-      "name": "reminder_time_hint",
-      "value": "点击调整到期日当天的提醒时间"
+      "value": "到期日提醒"
     }
   ]
 }

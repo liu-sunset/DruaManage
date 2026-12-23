@@ -4,7 +4,7 @@ import { MedicineService } from '../service/MedicineService';
 import { ReminderService } from '../service/ReminderService';
 import { ReminderSettingsService } from '../service/ReminderSettingsService';
 import { diffDays, formatEpochDay, minutesOfDay, todayEpochDay } from '../common/DateUtils';
-import { statusOf } from '../common/StatusUtils';
+import { countdownText, statusOf } from '../common/StatusUtils';
 import { buildReminderPlan } from '../common/ReminderPlan';
 import { MedicineRouteParam, EmptyRouteParam } from '../common/RouteParams';
 import { EditMedicinePage } from './EditMedicine';
@@ -19,8 +19,6 @@ struct Index {
   @State activeTab: number = 0;
   @State notificationEnabled: boolean = true;
   @State selectedId: number = 0;
-  @State expiringCountValue: number = 0;
-  @State expiredCountValue: number = 0;
   @StorageLink('pendingMedicineId') @Watch('onPendingMedicine') pendingMedicineId: number = -1;
   @StorageLink('medicineDataVersion') @Watch('onMedicineDataChanged') medicineDataVersion: number = 0;
   pathStack: NavPathStack = new NavPathStack();
@@ -115,21 +113,7 @@ struct Index {
   }
 
   private applyUnhandled(list: Medicine[]): void {
-    const sorted = this.sorted(list);
-    const today = todayEpochDay();
-    let expiring = 0;
-    let expired = 0;
-    for (const m of sorted) {
-      const status = statusOf(m.expiryDay, today);
-      if (status === MedicineStatus.EXPIRING) {
-        expiring++;
-      } else if (status === MedicineStatus.EXPIRED) {
-        expired++;
-      }
-    }
-    this.unhandled = sorted;
-    this.expiringCountValue = expiring;
-    this.expiredCountValue = expired;
+    this.unhandled = this.sorted(list);
   }
 
   private byStatus(status: MedicineStatus): Medicine[] {
@@ -149,17 +133,6 @@ struct Index {
       return $r('app.color.status_warning');
     }
     return $r('app.color.status_success');
-  }
-
-  private daysText(m: Medicine): string {
-    const d = diffDays(m.expiryDay);
-    if (d < 0) {
-      return `已过期 ${-d} 天`;
-    }
-    if (d === 0) {
-      return '今天到期';
-    }
-    return `剩余 ${d} 天`;
   }
 
   private missingReminder(m: Medicine): boolean {
@@ -191,7 +164,6 @@ struct Index {
     Column() {
       this.header()
       Column({ space: Space.md }) {
-        this.summaryCard()
         if (!this.notificationEnabled) {
           this.notifyBanner()
         }
@@ -226,10 +198,12 @@ struct Index {
         .fontWeight(FontWeight.Bold)
         .fontColor($r('app.color.text_primary'))
       Blank()
-      Text($r('app.string.settings_title'))
+      Button($r('app.string.settings_title'))
         .fontSize(15)
+        .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.text_primary'))
-        .padding({ left: Space.md, right: Space.md, top: Space.sm, bottom: Space.sm })
+        .height(40)
+        .padding({ left: Space.lg, right: Space.lg })
         .borderRadius(Radius.pill)
         .backgroundColor($r('app.color.bg_card'))
         .onClick(() => {
@@ -239,7 +213,7 @@ struct Index {
         .fontSize(15)
         .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.on_primary'))
-        .height(38)
+        .height(40)
         .padding({ left: Space.lg, right: Space.lg })
         .borderRadius(Radius.pill)
         .backgroundColor($r('app.color.primary'))
@@ -249,46 +223,6 @@ struct Index {
     }
     .width('100%')
     .padding({ left: Space.pageMargin, right: Space.pageMargin, top: Space.md, bottom: Space.sm })
-  }
-
-  @Builder
-  summaryCard() {
-    Column({ space: Space.sm }) {
-      Text($r('app.string.pending_summary'))
-        .fontSize(13)
-        .fontColor($r('app.color.text_secondary'))
-      Row() {
-        Column({ space: 2 }) {
-          Text(this.expiringCountValue.toString())
-            .fontSize(28)
-            .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.status_warning'))
-          Text($r('app.string.expiring_count_label'))
-            .fontSize(13)
-            .fontColor($r('app.color.text_secondary'))
-        }
-        .layoutWeight(1)
-        .alignItems(HorizontalAlign.Center)
-        Divider().vertical(true).height(36).color($r('app.color.divider'))
-        Column({ space: 2 }) {
-          Text(this.expiredCountValue.toString())
-            .fontSize(28)
-            .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.status_danger'))
-          Text($r('app.string.expired_count_label'))
-            .fontSize(13)
-            .fontColor($r('app.color.text_secondary'))
-        }
-        .layoutWeight(1)
-        .alignItems(HorizontalAlign.Center)
-      }
-      .width('100%')
-    }
-    .width('100%')
-    .padding(Space.lg)
-    .borderRadius(Radius.card)
-    .backgroundColor($r('app.color.bg_card'))
-    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
@@ -404,25 +338,33 @@ struct Index {
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.text_primary'))
             .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .flexShrink(1)
           if (item.spec.length > 0) {
             Text(item.spec)
               .fontSize(13)
               .fontColor($r('app.color.text_secondary'))
               .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .flexShrink(1)
+          }
+          Blank()
+          if (this.missingReminder(item)) {
+            Text($r('app.string.not_built_warning'))
+              .fontSize(11)
+              .fontColor($r('app.color.status_warning'))
+              .padding({ left: Space.sm, right: Space.sm, top: 2, bottom: 2 })
+              .borderRadius(Radius.pill)
+              .backgroundColor($r('app.color.status_warning_bg'))
+              .flexShrink(0)
           }
         }
         .width('100%')
-        Text(`到期 ${formatEpochDay(item.expiryDay)} · ${this.daysText(item)}`)
+        Text(`${formatEpochDay(item.expiryDay)} · ${countdownText(diffDays(item.expiryDay))}`)
           .fontSize(14)
           .fontColor($r('app.color.text_secondary'))
-        if (this.missingReminder(item)) {
-          Text($r('app.string.not_built_warning'))
-            .fontSize(12)
-            .fontColor($r('app.color.status_warning'))
-            .padding({ left: Space.sm, right: Space.sm, top: 2, bottom: 2 })
-            .borderRadius(Radius.pill)
-            .backgroundColor($r('app.color.status_warning_bg'))
-        }
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)

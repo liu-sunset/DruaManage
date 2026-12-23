@@ -95,7 +95,7 @@ export struct SettingsPage {
       await ReminderService.reconcile(true);
       AppStorage.setOrCreate<number>('medicineDataVersion', Date.now());
       this.settingsDirty = false;
-      promptAction.showToast({ message: '提醒方案已保存' });
+      promptAction.showToast({ message: '提醒已保存' });
     } catch (err) {
       console.error('save reminder settings failed: ' + JSON.stringify(err));
       promptAction.showToast({ message: '保存失败，请重试' });
@@ -153,33 +153,20 @@ export struct SettingsPage {
 
   @Builder
   reminderPlanCard() {
-    Column({ space: Space.md }) {
-      Column({ space: 2 }) {
-        Text($r('app.string.reminder_plan_title'))
-          .fontSize(16)
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.text_primary'))
-        Text($r('app.string.reminder_plan_subtitle'))
-          .fontSize(13)
-          .fontColor($r('app.color.text_secondary'))
-      }
-      .alignItems(HorizontalAlign.Start)
-
+    Column({ space: Space.lg }) {
+      Text($r('app.string.reminder_plan_title'))
+        .fontSize(17)
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.text_primary'))
       Row() {
-        Column({ space: 2 }) {
-          Text($r('app.string.advance_days_label'))
-            .fontSize(15)
-            .fontColor($r('app.color.text_primary'))
-          Text($r('app.string.advance_days_hint'))
-            .fontSize(12)
-            .fontColor($r('app.color.text_tertiary'))
-        }
-        .alignItems(HorizontalAlign.Start)
+        Text($r('app.string.advance_days_label'))
+          .fontSize(16)
+          .fontColor($r('app.color.text_primary'))
         Blank()
         Row({ space: Space.sm }) {
           Button('−')
-            .width(36)
-            .height(36)
+            .width(40)
+            .height(40)
             .padding(0)
             .fontSize(18)
             .fontColor($r('app.color.primary'))
@@ -194,11 +181,11 @@ export struct SettingsPage {
             .fontSize(16)
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.text_primary'))
-            .width(56)
+            .width(52)
             .textAlign(TextAlign.Center)
           Button('+')
-            .width(36)
-            .height(36)
+            .width(40)
+            .height(40)
             .padding(0)
             .fontSize(18)
             .fontColor($r('app.color.primary'))
@@ -216,25 +203,23 @@ export struct SettingsPage {
       Divider().color($r('app.color.divider'))
 
       Row() {
-        Column({ space: 2 }) {
-          Text($r('app.string.reminder_time_label'))
-            .fontSize(15)
-            .fontColor($r('app.color.text_primary'))
-          Text($r('app.string.reminder_time_hint'))
-            .fontSize(12)
-            .fontColor($r('app.color.text_tertiary'))
-        }
-        .alignItems(HorizontalAlign.Start)
+        Text($r('app.string.reminder_time_label'))
+          .fontSize(16)
+          .fontColor($r('app.color.text_primary'))
         Blank()
-        Text(this.timeText())
+        Button(this.timeText())
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.primary'))
+          .height(40)
+          .padding({ left: Space.lg, right: Space.lg })
+          .borderRadius(Radius.pill)
+          .backgroundColor($r('app.color.primary_subtle'))
+          .onClick(() => {
+            this.showTimePicker = !this.showTimePicker;
+          })
       }
       .width('100%')
-      .onClick(() => {
-        this.showTimePicker = !this.showTimePicker;
-      })
 
       if (this.showTimePicker) {
         TimePicker({ selected: this.pickerDate() })
@@ -244,13 +229,7 @@ export struct SettingsPage {
           })
       }
 
-      Text('距过期不超过 ' + this.advanceDays.toString() + ' 天时提醒一次；若保存时已在提醒期内，会立即提醒。到期日当天 ' +
-        this.timeText() + ' 再提醒一次。')
-        .fontSize(13)
-        .fontColor($r('app.color.text_secondary'))
-        .lineHeight(20)
-
-      Button(this.savingSettings ? '保存中…' : '保存提醒方案')
+      Button(this.savingSettings ? $r('app.string.save_pending') : $r('app.string.save'))
         .fontSize(15)
         .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.on_primary'))
@@ -294,4 +273,3 @@ export struct SettingsPage {
     })
   }
 }
-

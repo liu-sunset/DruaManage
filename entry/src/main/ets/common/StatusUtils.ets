@@ -21,3 +21,13 @@ export function statusText(status: MedicineStatus): string {
   }
   return '正常';
 }
+
+export function countdownText(daysLeft: number): string {
+  if (daysLeft < 0) {
+    return `已过期${-daysLeft}天`;
+  }
+  if (daysLeft === 0) {
+    return '今天到期';
+  }
+  return `剩余${daysLeft}天`;
+}
