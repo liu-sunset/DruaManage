@@ -5,9 +5,8 @@ import { ReminderService } from '../service/ReminderService';
 import { ReminderSettingsService } from '../service/ReminderSettingsService';
 import { dateToEpochDay, diffDays } from '../common/DateUtils';
 import { MedicineRouteParam } from '../common/RouteParams';
+import { medicineFormValues } from '../common/MedicineFormUtils';
 import { Space, Radius } from '../theme/Theme';
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 @Component
 export struct EditMedicinePage {
@@ -63,11 +62,111 @@ export struct EditMedicinePage {
       return;
     }
     this.original = m;
-    this.name = m.name;
-    this.spec = m.spec;
-    this.batchNo = m.batchNo;
-    this.quantityText = m.quantity === 0 ? '' : `${m.quantity}`;
-    this.expiryDate = new Date(m.expiryDay * MS_PER_DAY);
+    const values = medicineFormValues(m);
+    this.name = values.name;
+    this.spec = values.spec;
+    this.quantityText = values.quantityText;
+    this.batchNo = values.batchNo;
+    this.expiryDate = values.expiryDate;
+  }
+
+  @Builder
+  fieldLabel(label: Resource, required: boolean) {
+    Row({ space: 2 }) {
+      Text(label)
+        .fontSize(14)
+        .fontColor($r('app.color.text_secondary'))
+      if (required) {
+        Text('*')
+          .fontSize(14)
+          .fontColor($r('app.color.status_danger'))
+      }
+    }
+  }
+
+  @Builder
+  // Each input reads @State directly so values loaded asynchronously still refresh the TextInput.
+  nameField() {
+    Column({ space: Space.xs }) {
+      this.fieldLabel($r('app.string.name_label'), true)
+      TextInput({ text: this.name })
+        .accessibilityText($r('app.string.name_label'))
+        .fontSize(16)
+        .fontColor($r('app.color.text_primary'))
+        .height(48)
+        .borderRadius(Radius.input)
+        .backgroundColor($r('app.color.bg_card'))
+        .onChange((text: string) => {
+          this.name = text;
+          if (this.nameError.length > 0) {
+            this.nameError = '';
+          }
+        })
+      if (this.nameError.length > 0) {
+        Text(this.nameError)
+          .fontSize(12)
+          .fontColor($r('app.color.status_danger'))
+      }
+    }
+    .alignItems(HorizontalAlign.Start)
+    .width('100%')
+  }
+
+  @Builder
+  specField() {
+    Column({ space: Space.xs }) {
+      this.fieldLabel($r('app.string.spec_label'), false)
+      TextInput({ text: this.spec })
+        .accessibilityText($r('app.string.spec_label'))
+        .fontSize(16)
+        .fontColor($r('app.color.text_primary'))
+        .height(48)
+        .borderRadius(Radius.input)
+        .backgroundColor($r('app.color.bg_card'))
+        .onChange((text: string) => {
+          this.spec = text;
+        })
+    }
+    .alignItems(HorizontalAlign.Start)
+    .width('100%')
+  }
+
+  @Builder
+  quantityField() {
+    Column({ space: Space.xs }) {
+      this.fieldLabel($r('app.string.quantity_label'), false)
+      TextInput({ text: this.quantityText })
+        .accessibilityText($r('app.string.quantity_label'))
+        .fontSize(16)
+        .fontColor($r('app.color.text_primary'))
+        .height(48)
+        .borderRadius(Radius.input)
+        .backgroundColor($r('app.color.bg_card'))
+        .onChange((text: string) => {
+          this.quantityText = text;
+        })
+    }
+    .alignItems(HorizontalAlign.Start)
+    .width('100%')
+  }
+
+  @Builder
+  batchField() {
+    Column({ space: Space.xs }) {
+      this.fieldLabel($r('app.string.batch_label'), false)
+      TextInput({ text: this.batchNo })
+        .accessibilityText($r('app.string.batch_label'))
+        .fontSize(16)
+        .fontColor($r('app.color.text_primary'))
+        .height(48)
+        .borderRadius(Radius.input)
+        .backgroundColor($r('app.color.bg_card'))
+        .onChange((text: string) => {
+          this.batchNo = text;
+        })
+    }
+    .alignItems(HorizontalAlign.Start)
+    .width('100%')
   }
 
   private expiryHint(): ResourceStr {
@@ -175,40 +274,6 @@ export struct EditMedicinePage {
   }
 
   @Builder
-  field(label: Resource, value: string, required: boolean, error: string,
-    onChange: (text: string) => void) {
-    Column({ space: Space.xs }) {
-      Row({ space: 2 }) {
-        Text(label)
-          .fontSize(14)
-          .fontColor($r('app.color.text_secondary'))
-        if (required) {
-          Text('*')
-            .fontSize(14)
-            .fontColor($r('app.color.status_danger'))
-        }
-      }
-      TextInput({ text: value })
-        .accessibilityText(label)
-        .fontSize(16)
-        .fontColor($r('app.color.text_primary'))
-        .height(48)
-        .borderRadius(Radius.input)
-        .backgroundColor($r('app.color.bg_card'))
-        .onChange((text: string) => {
-          onChange(text);
-        })
-      if (error.length > 0) {
-        Text(error)
-          .fontSize(12)
-          .fontColor($r('app.color.status_danger'))
-      }
-    }
-    .alignItems(HorizontalAlign.Start)
-    .width('100%')
-  }
-
-  @Builder
   expiryField() {
     Column({ space: Space.xs }) {
       Row({ space: 2 }) {
@@ -245,25 +310,10 @@ export struct EditMedicinePage {
       Column() {
         Scroll() {
           Column({ space: Space.lg }) {
-            this.field($r('app.string.name_label'), this.name, true, this.nameError,
-              (text: string) => {
-                this.name = text;
-                if (this.nameError.length > 0) {
-                  this.nameError = '';
-                }
-              })
-            this.field($r('app.string.spec_label'), this.spec, false, '',
-              (text: string) => {
-                this.spec = text;
-              })
-            this.field($r('app.string.quantity_label'), this.quantityText, false, '',
-              (text: string) => {
-                this.quantityText = text;
-              })
-            this.field($r('app.string.batch_label'), this.batchNo, false, '',
-              (text: string) => {
-                this.batchNo = text;
-              })
+            this.nameField()
+            this.specField()
+            this.quantityField()
+            this.batchField()
             this.expiryField()
           }
           .width('100%')
