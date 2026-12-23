@@ -25,3 +25,13 @@ export function medicationPublishFailureMessage(errorCode: number, validCount: n
   }
   return '用药提醒发布失败，请检查通知权限后重试。';
 }
+
+export function countTrackedValidReminders(validIds: number[], trackedIds: number[]): number {
+  let count = 0;
+  for (const id of validIds) {
+    if (id > 0 && trackedIds.includes(id)) {
+      count++;
+    }
+  }
+  return count;
+}

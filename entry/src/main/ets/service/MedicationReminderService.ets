@@ -12,6 +12,7 @@ import {
   planCompleted
 } from '../common/MedicationRules';
 import {
+  countTrackedValidReminders,
   isMedicationNotificationId,
   medicationPublishFailureMessage,
   medicationNotificationId,
@@ -160,14 +161,21 @@ export class MedicationReminderService {
   static async checkCapacity(planId: number, timeMinutes: number, now: Date): Promise<void> {
     const valid = await reminderAgentManager.getAllValidReminders();
     const slots = await MedicationReminderService.readSlots();
-    let replacing = 0;
+    const validIds: number[] = [];
+    for (const info of valid) {
+      validIds.push(info.reminderId);
+    }
+    const trackedIds: number[] = [];
     for (const slot of slots) {
-      if (slot.planId === planId) {
-        replacing++;
+      if (slot.planId === planId && slot.systemReminderId > 0) {
+        trackedIds.push(slot.systemReminderId);
       }
     }
+    // Only a reminder that is still valid can be replaced for free. A stale stored ID or a failed
+    // publish for this plan does not consume quota and must not be subtracted from the current usage.
+    const replacing = countTrackedValidReminders(validIds, trackedIds);
     const needed = buildMedicationSlots(timeMinutes).length;
-    const available = MAX_AGENT_REMINDERS - (valid.length - Math.min(valid.length, replacing));
+    const available = MAX_AGENT_REMINDERS - (valid.length - replacing);
     if (needed > available) {
       const shortfall = needed - Math.max(0, available);
       throw new Error(`该时间需要 ${needed} 条系统提醒，当前可用 ${Math.max(0, available)} 条，还差 ${shortfall} 条。` +

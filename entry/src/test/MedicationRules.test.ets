@@ -12,6 +12,7 @@ import {
   slotsStillAheadToday
 } from '../main/ets/common/MedicationRules';
 import {
+  countTrackedValidReminders,
   isExpiryNotificationId,
   isMedicationNotificationId,
   medicationNotificationId,
@@ -130,6 +131,14 @@ export default function medicationRulesTest() {
       expect(medicationPublishFailureMessage(1700002, 63, 64).includes('未开放代理提醒能力')).assertTrue();
       expect(medicationPublishFailureMessage(1700002, 64, 64).includes('名额不足')).assertTrue();
       expect(medicationPublishFailureMessage(1700001, 0, 64).includes('检查通知权限')).assertTrue();
+    });
+
+    it('only_valid_tracked_reminders_free_quota_when_replacing_a_plan', 0, () => {
+      expect(countTrackedValidReminders([11, 12, 13], [12, 13, 99])).assertEqual(2);
+      expect(countTrackedValidReminders([11, 12], [99])).assertEqual(0);
+      expect(countTrackedValidReminders([], [12, 13])).assertEqual(0);
+      expect(countTrackedValidReminders([12], [12, 12])).assertEqual(1);
+      expect(countTrackedValidReminders([0, 12], [0, 12])).assertEqual(1);
     });
   });
 }
