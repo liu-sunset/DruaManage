@@ -18,7 +18,10 @@ struct Index {
   @State activeTab: number = 0;
   @State notificationEnabled: boolean = true;
   @State selectedId: number = 0;
+  @State expiringCountValue: number = 0;
+  @State expiredCountValue: number = 0;
   @StorageLink('pendingMedicineId') @Watch('onPendingMedicine') pendingMedicineId: number = -1;
+  @StorageLink('medicineDataVersion') @Watch('onMedicineDataChanged') medicineDataVersion: number = 0;
   pathStack: NavPathStack = new NavPathStack();
 
   aboutToAppear(): void {
@@ -33,6 +36,12 @@ struct Index {
 
   onPendingMedicine(): void {
     this.consumePendingMedicine();
+  }
+
+  onMedicineDataChanged(): void {
+    this.selectedId = 0;
+    this.checkNotification();
+    this.loadData();
   }
 
   private consumePendingMedicine(): void {
@@ -51,6 +60,7 @@ struct Index {
   }
 
   private openSettings(): void {
+    this.selectedId = 0;
     if (!this.pathStack.getAllPathName().includes('Settings')) {
       this.pathStack.pushPathByName('Settings', new EmptyRouteParam());
     }
@@ -59,12 +69,12 @@ struct Index {
   async loadData(): Promise<void> {
     const active = await MedicineService.list(false);
     const done = await MedicineService.list(true);
-    this.unhandled = this.sorted(active);
+    this.applyUnhandled(active);
     this.handled = this.sorted(done);
     ReminderService.reconcile().then(() => {
       return MedicineService.list(false);
     }).then((list: Medicine[]) => {
-      this.unhandled = this.sorted(list);
+      this.applyUnhandled(list);
     }).catch((err: Error) => {
       console.error(`reconcile failed: ${err.message}`);
     });
@@ -103,17 +113,31 @@ struct Index {
     return 2;
   }
 
-  private expiringCount(): number {
-    return this.byStatus(MedicineStatus.EXPIRING).length;
-  }
-
-  private expiredCount(): number {
-    return this.byStatus(MedicineStatus.EXPIRED).length;
+  private applyUnhandled(list: Medicine[]): void {
+    const sorted = this.sorted(list);
+    const today = todayEpochDay();
+    let expiring = 0;
+    let expired = 0;
+    for (const m of sorted) {
+      const status = statusOf(m.expiryDay, today);
+      if (status === MedicineStatus.EXPIRING) {
+        expiring++;
+      } else if (status === MedicineStatus.EXPIRED) {
+        expired++;
+      }
+    }
+    this.unhandled = sorted;
+    this.expiringCountValue = expiring;
+    this.expiredCountValue = expired;
   }
 
   private byStatus(status: MedicineStatus): Medicine[] {
     const today = todayEpochDay();
     return this.unhandled.filter((m: Medicine) => statusOf(m.expiryDay, today) === status);
+  }
+
+  private rowKey(item: Medicine): string {
+    return item.id.toString() + '_' + item.updatedAt.toString();
   }
 
   private statusColor(status: MedicineStatus): ResourceColor {
@@ -145,6 +169,9 @@ struct Index {
   private async markHandled(m: Medicine): Promise<void> {
     await ReminderService.cancelFor(m);
     await MedicineService.setHandled(m.id, true);
+    if (this.selectedId === m.id) {
+      this.selectedId = 0;
+    }
     await this.loadData();
   }
 
@@ -229,9 +256,29 @@ struct Index {
         .fontSize(13)
         .fontColor($r('app.color.text_secondary'))
       Row() {
-        this.stat(this.expiringCount(), $r('app.color.status_warning'), $r('app.string.expiring_count_label'))
+        Column({ space: 2 }) {
+          Text(this.expiringCountValue.toString())
+            .fontSize(28)
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.status_warning'))
+          Text($r('app.string.expiring_count_label'))
+            .fontSize(13)
+            .fontColor($r('app.color.text_secondary'))
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Center)
         Divider().vertical(true).height(36).color($r('app.color.divider'))
-        this.stat(this.expiredCount(), $r('app.color.status_danger'), $r('app.string.expired_count_label'))
+        Column({ space: 2 }) {
+          Text(this.expiredCountValue.toString())
+            .fontSize(28)
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.status_danger'))
+          Text($r('app.string.expired_count_label'))
+            .fontSize(13)
+            .fontColor($r('app.color.text_secondary'))
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Center)
       }
       .width('100%')
     }
@@ -240,21 +287,6 @@ struct Index {
     .borderRadius(Radius.card)
     .backgroundColor($r('app.color.bg_card'))
     .alignItems(HorizontalAlign.Start)
-  }
-
-  @Builder
-  stat(count: number, color: ResourceColor, label: ResourceStr) {
-    Column({ space: 2 }) {
-      Text(`${count}`)
-        .fontSize(28)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(color)
-      Text(label)
-        .fontSize(13)
-        .fontColor($r('app.color.text_secondary'))
-    }
-    .layoutWeight(1)
-    .alignItems(HorizontalAlign.Center)
   }
 
   @Builder
@@ -319,23 +351,23 @@ struct Index {
   @Builder
   section(label: ResourceStr, status: MedicineStatus) {
     if (this.byStatus(status).length > 0) {
-      ListItemGroup({ header: this.sectionHeader(label, this.byStatus(status).length) }) {
+      ListItemGroup({ header: this.sectionHeader(label, status) }) {
         ForEach(this.byStatus(status), (item: Medicine) => {
           ListItem() {
             this.itemRow(item, true)
           }
-        }, (item: Medicine) => item.id.toString())
+        }, (item: Medicine) => this.rowKey(item))
       }
     }
   }
 
   @Builder
-  sectionHeader(label: ResourceStr, count: number) {
+  sectionHeader(label: ResourceStr, status: MedicineStatus) {
     Row({ space: Space.xs }) {
       Text(label)
         .fontSize(13)
         .fontColor($r('app.color.text_secondary'))
-      Text(`${count}`)
+      Text(this.byStatus(status).length.toString())
         .fontSize(13)
         .fontColor($r('app.color.text_tertiary'))
     }
@@ -350,7 +382,7 @@ struct Index {
         ListItem() {
           this.itemRow(item, false)
         }
-      }, (item: Medicine) => item.id.toString())
+      }, (item: Medicine) => this.rowKey(item))
     }
     .width('100%')
     .layoutWeight(1)

@@ -15,6 +15,7 @@ export default class EntryAbility extends UIAbility {
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     AppStorage.setOrCreate<number>('pendingMedicineId', -1);
+    AppStorage.setOrCreate<number>('medicineDataVersion', 0);
     DbHelper.init(this.context).then(() => {
       hilog.info(DOMAIN, TAG, 'DbHelper initialized');
       this.readMedicineId(want);

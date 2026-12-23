@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { notificationManager } from '@kit.NotificationKit';
+import { ReminderService } from '../service/ReminderService';
 import { Space, Radius } from '../theme/Theme';
 
 @Component
@@ -26,6 +27,10 @@ export struct SettingsPage {
       console.error(`open notification settings failed: ${JSON.stringify(err)}`);
     }
     await this.refresh();
+    if (this.notifyEnabled) {
+      await ReminderService.reconcile();
+      AppStorage.setOrCreate<number>('medicineDataVersion', Date.now());
+    }
   }
 
   @Builder

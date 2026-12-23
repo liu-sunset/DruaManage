@@ -106,12 +106,22 @@ export struct EditMedicinePage {
         m.createdAt = this.original.createdAt;
       }
 
-      let toSave = m;
       const expiryChanged = this.original === null || this.original.expiryDay !== expiryDay;
-      if (expiryChanged && !m.handled) {
-        toSave = await ReminderService.applyFor(m);
+      if (this.medicineId === 0) {
+        m.id = 0;
+        const newId = await MedicineService.save(m);
+        m.id = newId;
+        if (expiryChanged && !m.handled) {
+          await ReminderService.applyFor(m);
+          await MedicineService.save(m);
+        }
+      } else {
+        if (expiryChanged && !m.handled) {
+          await ReminderService.applyFor(m);
+        }
+        await MedicineService.save(m);
       }
-      await MedicineService.save(toSave);
+      this.notifyDataChanged();
       promptAction.showToast({ message: $r('app.string.saved') });
       this.pathStack.pop();
     } catch (err) {
@@ -127,8 +137,13 @@ export struct EditMedicinePage {
       await ReminderService.cancelFor(this.original);
     }
     await MedicineService.delete(this.medicineId);
+    this.notifyDataChanged();
     promptAction.showToast({ message: $r('app.string.deleted') });
     this.pathStack.pop();
+  }
+
+  private notifyDataChanged(): void {
+    AppStorage.setOrCreate<number>('medicineDataVersion', Date.now());
   }
 
   private confirmDelete(): void {
