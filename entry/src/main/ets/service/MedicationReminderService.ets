@@ -13,6 +13,7 @@ import {
 } from '../common/MedicationRules';
 import {
   isMedicationNotificationId,
+  medicationPublishFailureMessage,
   medicationNotificationId,
   MAX_AGENT_REMINDERS
 } from '../common/ReminderOwnership';
@@ -283,7 +284,8 @@ export class MedicationReminderService {
               hadFailure = true;
               found.systemReminderId = 0;
               await MedicationReminderService.setSlotSystemId(found.id, 0);
-              MedicationReminderService.lastError = '用药提醒发布失败，请检查通知权限后重试';
+              MedicationReminderService.lastError =
+                medicationPublishFailureMessage(published.errorCode, validIds.length, MAX_AGENT_REMINDERS);
             }
           }
         }
@@ -313,7 +315,7 @@ export class MedicationReminderService {
         await MedicationReminderService.tryCancel(info.reminderId);
       }
     }
-    if (hadFailure) {
+    if (hadFailure && MedicationReminderService.lastError.length === 0) {
       MedicationReminderService.lastError = '用药提醒同步未完成，请检查通知权限后重试';
     }
   }

@@ -14,3 +14,14 @@ export function isMedicationNotificationId(notificationId: number): boolean {
 export function isExpiryNotificationId(notificationId: number): boolean {
   return notificationId > 0 && notificationId < MEDICATION_NOTIFICATION_BASE;
 }
+
+export function medicationPublishFailureMessage(errorCode: number, validCount: number,
+  maxReminders: number): string {
+  if (errorCode === 1700002 && validCount < maxReminders) {
+    return '系统未开放代理提醒能力，用药提醒暂未生效。请确认通知权限，并开通代理提醒权益后重试。';
+  }
+  if (errorCode === 1700002) {
+    return '系统代理提醒名额不足，用药提醒未全部生效，请减少提醒时间或重试。';
+  }
+  return '用药提醒发布失败，请检查通知权限后重试。';
+}

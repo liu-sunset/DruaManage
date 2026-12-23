@@ -14,7 +14,8 @@ import {
 import {
   isExpiryNotificationId,
   isMedicationNotificationId,
-  medicationNotificationId
+  medicationNotificationId,
+  medicationPublishFailureMessage
 } from '../main/ets/common/ReminderOwnership';
 
 function dayPlan(statuses: MedicationCheckStatus[]): MedicationDayPlan {
@@ -122,6 +123,13 @@ export default function medicationRulesTest() {
       expect(isMedicationNotificationId(1)).assertFalse();
       expect(isMedicationNotificationId(0)).assertFalse();
       expect(isExpiryNotificationId(0)).assertFalse();
+    });
+
+    it('distinguishes_agent_entitlement_quota_and_other_publish_failures', 0, () => {
+      expect(medicationPublishFailureMessage(1700002, 0, 64).includes('未开放代理提醒能力')).assertTrue();
+      expect(medicationPublishFailureMessage(1700002, 63, 64).includes('未开放代理提醒能力')).assertTrue();
+      expect(medicationPublishFailureMessage(1700002, 64, 64).includes('名额不足')).assertTrue();
+      expect(medicationPublishFailureMessage(1700001, 0, 64).includes('检查通知权限')).assertTrue();
     });
   });
 }

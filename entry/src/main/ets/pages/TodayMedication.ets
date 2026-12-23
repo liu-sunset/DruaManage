@@ -112,6 +112,7 @@ export struct TodayMedicationPage {
     this.busyKey = planId.toString() + '_' + item.id.toString();
     try {
       await MedicationService.setCheckin(planId, item.id, localDayKey(new Date()), status);
+      AppStorage.setOrCreate<number>('medicationDataVersion', Date.now());
       await this.reconcileReminders();
       if (status === MedicationCheckStatus.SKIPPED) {
         promptAction.showToast({ message: '今天已跳过这一项，提醒已更新' });
@@ -132,6 +133,7 @@ export struct TodayMedicationPage {
     this.busyKey = planId.toString() + '_' + item.id.toString();
     try {
       await MedicationService.clearCheckin(planId, item.id, localDayKey(new Date()));
+      AppStorage.setOrCreate<number>('medicationDataVersion', Date.now());
       await this.reconcileReminders();
       promptAction.showToast({ message: '已撤销打卡' });
     } catch (err) {
@@ -402,4 +404,3 @@ export struct TodayMedicationPage {
     .title('今日用药')
   }
 }
-
