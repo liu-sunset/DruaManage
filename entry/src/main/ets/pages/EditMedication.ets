@@ -73,6 +73,10 @@ export struct EditMedicationPage {
     return new Date(1970, 0, 1, this.hour, this.minute, 0);
   }
 
+  private previewItems(): string[] {
+    return parseMedicationLines(this.itemText).items;
+  }
+
   private notifyDataChanged(): void {
     AppStorage.setOrCreate<number>('medicationDataVersion', Date.now());
     AppStorage.setOrCreate<number>('medicineDataVersion', Date.now());
@@ -214,6 +218,41 @@ export struct EditMedicationPage {
                   this.itemText = value;
                   this.errorText = '';
                 })
+              if (this.previewItems().length > 0) {
+                Row() {
+                  Text('今日清单预览')
+                    .fontSize(14)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.text_primary'))
+                  Blank()
+                  Text(this.previewItems().length.toString() + ' 项待办')
+                    .fontSize(13)
+                    .fontColor($r('app.color.primary'))
+                }
+                .width('100%')
+                .padding({ top: Space.xs })
+                Column({ space: Space.sm }) {
+                  ForEach(this.previewItems(), (item: string, index: number) => {
+                    Row({ space: Space.sm }) {
+                      Text('○')
+                        .fontSize(20)
+                        .fontWeight(FontWeight.Bold)
+                        .fontColor($r('app.color.status_warning'))
+                        .width(28)
+                        .textAlign(TextAlign.Center)
+                      Text(item)
+                        .fontSize(16)
+                        .fontColor($r('app.color.text_primary'))
+                        .layoutWeight(1)
+                    }
+                    .width('100%')
+                    .padding({ left: Space.sm, right: Space.sm, top: Space.sm, bottom: Space.sm })
+                    .borderRadius(Radius.input)
+                    .backgroundColor($r('app.color.bg_page'))
+                  }, (item: string, index: number) => index.toString() + '_' + item)
+                }
+                .width('100%')
+              }
               Text('到达提醒时间后，只要今天还有未完成的条目，每 30 分钟提醒一次，直到全部打卡或手动跳过。')
                 .fontSize(13)
                 .fontColor($r('app.color.text_tertiary'))

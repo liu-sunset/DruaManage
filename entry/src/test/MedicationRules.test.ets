@@ -11,6 +11,11 @@ import {
   planCompleted,
   slotsStillAheadToday
 } from '../main/ets/common/MedicationRules';
+import {
+  isExpiryNotificationId,
+  isMedicationNotificationId,
+  medicationNotificationId
+} from '../main/ets/common/ReminderOwnership';
 
 function dayPlan(statuses: MedicationCheckStatus[]): MedicationDayPlan {
   const plan = new MedicationDayPlan();
@@ -55,10 +60,12 @@ export default function medicationRulesTest() {
     });
 
     it('builds_half_hour_slots_until_end_of_day', 0, () => {
+      expect(buildMedicationSlots(23 * 60 + 30).length).assertEqual(1);
       const slots = buildMedicationSlots(23 * 60 + 20);
       expect(slots.length).assertEqual(2);
       expect(slots[0]).assertEqual(1400);
       expect(slots[1]).assertEqual(1430);
+      expect(buildMedicationSlots(23 * 60 + 50).length).assertEqual(1);
       expect(buildMedicationSlots(1439).length).assertEqual(1);
       expect(buildMedicationSlots(0).length).assertEqual(48);
     });
@@ -82,6 +89,16 @@ export default function medicationRulesTest() {
       expect(stillToday.getDate()).assertEqual(23);
     });
 
+    it('next_occurrence_handles_month_year_and_midnight_boundaries', 0, () => {
+      const monthEnd = nextSlotOccurrence(new Date(2026, 11, 31, 23, 40), 23 * 60 + 30);
+      expect(localDayKey(monthEnd)).assertEqual('2027-01-01');
+      expect(monthEnd.getHours()).assertEqual(23);
+      expect(monthEnd.getMinutes()).assertEqual(30);
+      const midnight = new Date(2026, 11, 31, 23, 59);
+      expect(slotsStillAheadToday(0, midnight).length).assertEqual(0);
+      expect(nextSlotOccurrence(midnight, 0).getDate()).assertEqual(1);
+    });
+
     it('plan_is_complete_only_when_taken_and_skipped_cover_every_item', 0, () => {
       const pending = dayPlan([MedicationCheckStatus.TAKEN, MedicationCheckStatus.PENDING]);
       expect(planCompleted(pending)).assertFalse();
@@ -96,6 +113,15 @@ export default function medicationRulesTest() {
       expect(canReserveReminderSlots(64, 48, 48, 64)).assertTrue();
       expect(canReserveReminderSlots(64, 48, 49, 64)).assertFalse();
       expect(canReserveReminderSlots(0, 0, -1, 64)).assertFalse();
+    });
+
+    it('medication_notification_ids_never_collide_with_expiry_ids', 0, () => {
+      expect(isMedicationNotificationId(medicationNotificationId(1))).assertTrue();
+      expect(isExpiryNotificationId(medicationNotificationId(1))).assertFalse();
+      expect(isExpiryNotificationId(1)).assertTrue();
+      expect(isMedicationNotificationId(1)).assertFalse();
+      expect(isMedicationNotificationId(0)).assertFalse();
+      expect(isExpiryNotificationId(0)).assertFalse();
     });
   });
 }

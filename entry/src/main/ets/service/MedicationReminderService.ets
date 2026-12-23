@@ -166,8 +166,11 @@ export class MedicationReminderService {
       }
     }
     const needed = buildMedicationSlots(timeMinutes).length;
-    if (valid.length - Math.min(valid.length, replacing) + needed > MAX_AGENT_REMINDERS) {
-      throw new Error(`系统有效提醒最多 ${MAX_AGENT_REMINDERS} 条，当前时间段的提醒名额不足。请调整提醒时间或删除不再需要的提醒。`);
+    const available = MAX_AGENT_REMINDERS - (valid.length - Math.min(valid.length, replacing));
+    if (needed > available) {
+      const shortfall = needed - Math.max(0, available);
+      throw new Error(`该时间需要 ${needed} 条系统提醒，当前可用 ${Math.max(0, available)} 条，还差 ${shortfall} 条。` +
+        `请调晚提醒时间或删除不再需要的计划。`);
     }
   }
 
@@ -252,19 +255,36 @@ export class MedicationReminderService {
           existing.push(found);
         }
         if (found.systemReminderId <= 0 || !validIds.includes(found.systemReminderId)) {
-          if (found.systemReminderId > 0) {
-            await MedicationReminderService.tryCancel(found.systemReminderId);
+          // A publish may have succeeded just before the app was killed. Adopt that system reminder
+          // by its plan-owned notificationId instead of publishing a duplicate.
+          let existingReminderId = 0;
+          for (const info of valid) {
+            if (info.reminderReq.notificationId === found.notificationId) {
+              existingReminderId = info.reminderId;
+              break;
+            }
           }
-          const published = await MedicationReminderService.tryPublish(plan.id, found);
-          if (published.reminderId > 0) {
-            found.systemReminderId = published.reminderId;
-            validIds.push(published.reminderId);
-            await MedicationReminderService.setSlotSystemId(found.id, published.reminderId);
+          if (existingReminderId > 0) {
+            found.systemReminderId = existingReminderId;
+            if (!validIds.includes(existingReminderId)) {
+              validIds.push(existingReminderId);
+            }
+            await MedicationReminderService.setSlotSystemId(found.id, existingReminderId);
           } else {
-            hadFailure = true;
-            found.systemReminderId = 0;
-            await MedicationReminderService.setSlotSystemId(found.id, 0);
-            MedicationReminderService.lastError = '用药提醒发布失败，请检查通知权限后重试';
+            if (found.systemReminderId > 0) {
+              await MedicationReminderService.tryCancel(found.systemReminderId);
+            }
+            const published = await MedicationReminderService.tryPublish(plan.id, found);
+            if (published.reminderId > 0) {
+              found.systemReminderId = published.reminderId;
+              validIds.push(published.reminderId);
+              await MedicationReminderService.setSlotSystemId(found.id, published.reminderId);
+            } else {
+              hadFailure = true;
+              found.systemReminderId = 0;
+              await MedicationReminderService.setSlotSystemId(found.id, 0);
+              MedicationReminderService.lastError = '用药提醒发布失败，请检查通知权限后重试';
+            }
           }
         }
         if (found.systemReminderId > 0) {
