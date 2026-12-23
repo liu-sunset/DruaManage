@@ -1,5 +1,6 @@
 import { relationalStore } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
+import { AsyncSingleton } from '../common/AsyncSingleton';
 
 const DB_NAME = 'medicine.db';
 
@@ -19,12 +20,18 @@ const CREATE_TABLE = `CREATE TABLE IF NOT EXISTS medicine (
 )`;
 
 export class DbHelper {
-  private static store: relationalStore.RdbStore | null = null;
+  private static readonly database: AsyncSingleton<relationalStore.RdbStore> =
+    new AsyncSingleton<relationalStore.RdbStore>('DbHelper');
 
   static async init(context: common.Context): Promise<void> {
-    if (DbHelper.store !== null) {
-      return;
-    }
+    await DbHelper.database.getOrInit(() => DbHelper.open(context));
+  }
+
+  static async getStore(): Promise<relationalStore.RdbStore> {
+    return await DbHelper.database.get();
+  }
+
+  private static async open(context: common.Context): Promise<relationalStore.RdbStore> {
     const config: relationalStore.StoreConfig = {
       name: DB_NAME,
       securityLevel: relationalStore.SecurityLevel.S1
@@ -34,14 +41,7 @@ export class DbHelper {
     await DbHelper.ensureFirstRemindedColumn(store);
     await store.executeSql('CREATE INDEX IF NOT EXISTS idx_medicine_expiry ON medicine(expiry_day)');
     await store.executeSql('CREATE INDEX IF NOT EXISTS idx_medicine_handled ON medicine(handled)');
-    DbHelper.store = store;
-  }
-
-  static async getStore(): Promise<relationalStore.RdbStore> {
-    if (DbHelper.store === null) {
-      throw new Error('DbHelper has not been initialized');
-    }
-    return DbHelper.store;
+    return store;
   }
 
   private static async ensureFirstRemindedColumn(store: relationalStore.RdbStore): Promise<void> {
