@@ -14,6 +14,7 @@ export class MedicineService {
     m.handled = rs.getLong(rs.getColumnIndex('handled')) !== 0;
     m.reminderT7 = rs.getLong(rs.getColumnIndex('reminder_t7'));
     m.reminderT0 = rs.getLong(rs.getColumnIndex('reminder_t0'));
+    m.firstReminded = rs.getLong(rs.getColumnIndex('first_reminded')) !== 0;
     m.createdAt = rs.getLong(rs.getColumnIndex('created_at'));
     m.updatedAt = rs.getLong(rs.getColumnIndex('updated_at'));
     return m;
@@ -59,6 +60,7 @@ export class MedicineService {
       'handled': m.handled ? 1 : 0,
       'reminder_t7': m.reminderT7,
       'reminder_t0': m.reminderT0,
+      'first_reminded': m.firstReminded ? 1 : 0,
       'updated_at': now
     };
     if (m.id === 0) {

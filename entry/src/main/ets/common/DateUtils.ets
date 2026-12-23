@@ -17,6 +17,11 @@ export function diffDays(expiryDay: number, today?: number): number {
   return expiryDay - base;
 }
 
+export function minutesOfDay(date?: Date): number {
+  const d = date === undefined ? new Date() : date;
+  return d.getHours() * 60 + d.getMinutes();
+}
+
 export function formatEpochDay(day: number): string {
   const d = new Date(day * MS_PER_DAY);
   const year = d.getUTCFullYear();

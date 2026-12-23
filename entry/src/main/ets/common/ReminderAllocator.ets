@@ -1,46 +1,40 @@
 import { Medicine } from '../model/Medicine';
+import { ReminderSettings } from '../model/ReminderSettings';
 import { buildReminderPlan } from './ReminderPlan';
 
 export class ReminderSlot {
   medicineId: number = 0;
-  isT7: boolean = false;
+  isFirst: boolean = false;
   targetDay: number = 0;
 
-  constructor(medicineId: number, isT7: boolean, targetDay: number) {
+  constructor(medicineId: number, isFirst: boolean, targetDay: number) {
     this.medicineId = medicineId;
-    this.isT7 = isT7;
+    this.isFirst = isFirst;
     this.targetDay = targetDay;
   }
 }
 
-export function allocateReminderSlots(medicines: Medicine[], today: number, maxCount: number): ReminderSlot[] {
-  const urgentT0: ReminderSlot[] = [];
-  const t7Slots: ReminderSlot[] = [];
-  const normalT0: ReminderSlot[] = [];
-
+export function allocateReminderSlots(medicines: Medicine[], today: number, settings: ReminderSettings,
+  nowMinutes: number, maxCount: number): ReminderSlot[] {
+  const slots: ReminderSlot[] = [];
   for (const m of medicines) {
-    const plan = buildReminderPlan(m.expiryDay, today);
-    if (plan.t7) {
-      t7Slots.push(new ReminderSlot(m.id, true, m.expiryDay - 7));
-      if (plan.t0) {
-        normalT0.push(new ReminderSlot(m.id, false, m.expiryDay));
-      }
-    } else if (plan.t0) {
-      urgentT0.push(new ReminderSlot(m.id, false, m.expiryDay));
+    const plan = buildReminderPlan(m.expiryDay, today, settings, nowMinutes, m.firstReminded);
+    if (plan.first && !plan.firstImmediate) {
+      slots.push(new ReminderSlot(m.id, true, m.expiryDay - settings.advanceDays));
+    }
+    if (plan.expiry) {
+      slots.push(new ReminderSlot(m.id, false, m.expiryDay));
     }
   }
 
-  const byTargetDay = (a: ReminderSlot, b: ReminderSlot): number => {
+  slots.sort((a: ReminderSlot, b: ReminderSlot) => {
     if (a.targetDay !== b.targetDay) {
       return a.targetDay - b.targetDay;
     }
+    if (a.isFirst !== b.isFirst) {
+      return a.isFirst ? 1 : -1;
+    }
     return a.medicineId - b.medicineId;
-  };
-
-  urgentT0.sort(byTargetDay);
-  t7Slots.sort(byTargetDay);
-  normalT0.sort(byTargetDay);
-
-  const ordered = urgentT0.concat(t7Slots).concat(normalT0);
-  return ordered.slice(0, maxCount);
+  });
+  return slots.slice(0, maxCount);
 }

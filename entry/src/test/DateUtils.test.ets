@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@ohos/hypium';
-import { diffDays, epochDayFromYmd, formatEpochDay } from '../main/ets/common/DateUtils';
+import { diffDays, epochDayFromYmd, formatEpochDay, minutesOfDay } from '../main/ets/common/DateUtils';
 
 export default function dateUtilsTest() {
   describe('DateUtilsTest', () => {
@@ -21,6 +21,11 @@ export default function dateUtilsTest() {
     });
     it('formatEpochDay_standard', 0, () => {
       expect(formatEpochDay(epochDayFromYmd(2026, 12, 29))).assertEqual('2026-12-29');
+    });
+    it('minutesOfDay_boundaries', 0, () => {
+      expect(minutesOfDay(new Date(2026, 11, 22, 0, 0))).assertEqual(0);
+      expect(minutesOfDay(new Date(2026, 11, 22, 9, 30))).assertEqual(570);
+      expect(minutesOfDay(new Date(2026, 11, 22, 23, 59))).assertEqual(1439);
     });
   });
 }

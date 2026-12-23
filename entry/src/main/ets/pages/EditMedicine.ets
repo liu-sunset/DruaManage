@@ -2,6 +2,7 @@ import { promptAction } from '@kit.ArkUI';
 import { Medicine } from '../model/Medicine';
 import { MedicineService } from '../service/MedicineService';
 import { ReminderService } from '../service/ReminderService';
+import { ReminderSettingsService } from '../service/ReminderSettingsService';
 import { dateToEpochDay, diffDays } from '../common/DateUtils';
 import { MedicineRouteParam } from '../common/RouteParams';
 import { Space, Radius } from '../theme/Theme';
@@ -71,10 +72,11 @@ export struct EditMedicinePage {
 
   private expiryHint(): ResourceStr {
     const d = diffDays(dateToEpochDay(this.expiryDate));
+    const settings = ReminderSettingsService.get();
     if (d < 0) {
       return $r('app.string.expiry_hint_expired');
     }
-    if (d <= 7) {
+    if (d <= settings.advanceDays) {
       return $r('app.string.expiry_hint_soon');
     }
     return $r('app.string.expiry_hint_normal');
@@ -103,10 +105,14 @@ export struct EditMedicinePage {
         m.handled = this.original.handled;
         m.reminderT7 = this.original.reminderT7;
         m.reminderT0 = this.original.reminderT0;
+        m.firstReminded = this.original.firstReminded;
         m.createdAt = this.original.createdAt;
       }
 
       const expiryChanged = this.original === null || this.original.expiryDay !== expiryDay;
+      if (expiryChanged) {
+        m.firstReminded = false;
+      }
       if (this.medicineId === 0) {
         m.id = 0;
         const newId = await MedicineService.save(m);

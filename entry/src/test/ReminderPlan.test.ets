@@ -1,8 +1,9 @@
 import { describe, it, expect } from '@ohos/hypium';
 import { epochDayFromYmd } from '../main/ets/common/DateUtils';
-import { buildReminderPlan } from '../main/ets/common/ReminderPlan';
+import { buildReminderPlan, isFirstReminderDue } from '../main/ets/common/ReminderPlan';
 import { allocateReminderSlots } from '../main/ets/common/ReminderAllocator';
 import { Medicine } from '../main/ets/model/Medicine';
+import { ReminderSettings, normalizeReminderSettings } from '../main/ets/model/ReminderSettings';
 
 function makeMedicine(id: number, expiryDay: number): Medicine {
   const m = new Medicine();
@@ -11,63 +12,113 @@ function makeMedicine(id: number, expiryDay: number): Medicine {
   return m;
 }
 
+function defaults(): ReminderSettings {
+  return new ReminderSettings(7, 9, 0);
+}
+
 export default function reminderPlanTest() {
   describe('ReminderPlanTest', () => {
-    it('plan_diff_100', 0, () => {
+    it('plan_far_future_schedules_first_and_expiry', 0, () => {
       const today = epochDayFromYmd(2026, 12, 22);
-      const plan = buildReminderPlan(epochDayFromYmd(2027, 4, 1), today);
-      expect(plan.t7).assertTrue();
-      expect(plan.t0).assertTrue();
+      const plan = buildReminderPlan(epochDayFromYmd(2027, 4, 1), today, defaults(), 8 * 60, false);
+      expect(plan.first).assertTrue();
+      expect(plan.firstImmediate).assertFalse();
+      expect(plan.expiry).assertTrue();
     });
-    it('plan_diff_7', 0, () => {
+    it('plan_in_window_boundary_6_7', 0, () => {
       const today = epochDayFromYmd(2026, 12, 22);
-      const plan = buildReminderPlan(epochDayFromYmd(2026, 12, 29), today);
-      expect(plan.t7).assertTrue();
-      expect(plan.t0).assertTrue();
+      const day7 = buildReminderPlan(epochDayFromYmd(2026, 12, 29), today, defaults(), 8 * 60, false);
+      expect(day7.first).assertTrue();
+      expect(day7.firstImmediate).assertTrue();
+      expect(day7.expiry).assertTrue();
+      const day6 = buildReminderPlan(epochDayFromYmd(2026, 12, 28), today, defaults(), 8 * 60, false);
+      expect(day6.firstImmediate).assertTrue();
     });
-    it('plan_diff_6', 0, () => {
+    it('plan_expiry_today_before_and_after_time', 0, () => {
       const today = epochDayFromYmd(2026, 12, 22);
-      const plan = buildReminderPlan(epochDayFromYmd(2026, 12, 28), today);
-      expect(plan.t7).assertFalse();
-      expect(plan.t0).assertTrue();
+      const before = buildReminderPlan(today, today, defaults(), 8 * 60, false);
+      expect(before.firstImmediate).assertTrue();
+      expect(before.expiry).assertTrue();
+      const near = buildReminderPlan(today, today, defaults(), 8 * 60 + 56, false);
+      expect(near.firstImmediate).assertTrue();
+      expect(near.expiry).assertFalse();
+      const after = buildReminderPlan(today, today, defaults(), 10 * 60, false);
+      expect(after.firstImmediate).assertTrue();
+      expect(after.expiry).assertFalse();
     });
-    it('plan_diff_0', 0, () => {
+    it('plan_expired_has_no_schedule', 0, () => {
       const today = epochDayFromYmd(2026, 12, 22);
-      const plan = buildReminderPlan(today, today);
-      expect(plan.t7).assertFalse();
-      expect(plan.t0).assertTrue();
+      const plan = buildReminderPlan(epochDayFromYmd(2026, 12, 21), today, defaults(), 8 * 60, false);
+      expect(plan.first).assertFalse();
+      expect(plan.firstImmediate).assertFalse();
+      expect(plan.expiry).assertFalse();
     });
-    it('plan_expired', 0, () => {
+    it('plan_first_already_reminded_keeps_expiry_only', 0, () => {
       const today = epochDayFromYmd(2026, 12, 22);
-      const plan = buildReminderPlan(epochDayFromYmd(2026, 12, 21), today);
-      expect(plan.t7).assertFalse();
-      expect(plan.t0).assertFalse();
+      const plan = buildReminderPlan(epochDayFromYmd(2026, 12, 25), today, defaults(), 8 * 60, true);
+      expect(plan.first).assertFalse();
+      expect(plan.firstImmediate).assertFalse();
+      expect(plan.expiry).assertTrue();
     });
-    it('allocate_urgent_before_t7_and_cap_30', 0, () => {
+    it('plan_custom_advance_days', 0, () => {
+      const today = epochDayFromYmd(2026, 12, 22);
+      const plan = buildReminderPlan(epochDayFromYmd(2027, 1, 1), today,
+        new ReminderSettings(14, 9, 0), 8 * 60, false);
+      expect(plan.firstImmediate).assertTrue();
+    });
+    it('isFirstReminderDue_boundary', 0, () => {
+      const today = epochDayFromYmd(2026, 12, 22);
+      const expiry = epochDayFromYmd(2026, 12, 29);
+      expect(isFirstReminderDue(expiry, today, defaults(), 8 * 60 + 59)).assertFalse();
+      expect(isFirstReminderDue(expiry, today, defaults(), 9 * 60)).assertTrue();
+      expect(isFirstReminderDue(expiry, today + 1, defaults(), 0)).assertTrue();
+    });
+    it('allocate_excludes_immediate_first_reminder', 0, () => {
       const today = epochDayFromYmd(2026, 12, 22);
       const urgent = makeMedicine(1, epochDayFromYmd(2026, 12, 25));
+      const slots = allocateReminderSlots([urgent], today, defaults(), 8 * 60, 30);
+      expect(slots.length).assertEqual(1);
+      expect(slots[0].medicineId).assertEqual(1);
+      expect(slots[0].isFirst).assertFalse();
+    });
+    it('allocate_caps_agent_reminders_at_30', 0, () => {
+      const today = epochDayFromYmd(2026, 12, 22);
       const later: Medicine[] = [];
       for (let i = 0; i < 16; i++) {
-        later.push(makeMedicine(i + 2, epochDayFromYmd(2027, 1, 1) + i));
+        later.push(makeMedicine(i + 1, epochDayFromYmd(2027, 1, 1) + i));
       }
-      const slots = allocateReminderSlots([urgent].concat(later), today, 30);
+      const slots = allocateReminderSlots(later, today, defaults(), 8 * 60, 30);
       expect(slots.length).assertEqual(30);
       expect(slots[0].medicineId).assertEqual(1);
-      expect(slots[0].isT7).assertFalse();
-      expect(slots[1].isT7).assertTrue();
+      expect(slots[0].isFirst).assertTrue();
     });
-    it('allocate_t7_before_normal_t0', 0, () => {
+    it('allocate_orders_by_target_day', 0, () => {
       const today = epochDayFromYmd(2026, 12, 22);
       const a = makeMedicine(1, epochDayFromYmd(2027, 1, 1));
       const b = makeMedicine(2, epochDayFromYmd(2027, 1, 2));
-      const slots = allocateReminderSlots([b, a], today, 3);
+      const slots = allocateReminderSlots([b, a], today, defaults(), 8 * 60, 3);
       expect(slots.length).assertEqual(3);
       expect(slots[0].medicineId).assertEqual(1);
-      expect(slots[0].isT7).assertTrue();
+      expect(slots[0].isFirst).assertTrue();
       expect(slots[1].medicineId).assertEqual(2);
-      expect(slots[1].isT7).assertTrue();
+      expect(slots[1].isFirst).assertTrue();
       expect(slots[2].medicineId).assertEqual(1);
-      expect(slots[2].isT7).assertFalse();
+      expect(slots[2].isFirst).assertFalse();
+    });
+    it('normalize_settings_clamps_bounds', 0, () => {
+      const low = normalizeReminderSettings(0, -1, 99);
+      expect(low.advanceDays).assertEqual(1);
+      expect(low.hour).assertEqual(0);
+      expect(low.minute).assertEqual(59);
+      const high = normalizeReminderSettings(31, 24, -5);
+      expect(high.advanceDays).assertEqual(30);
+      expect(high.hour).assertEqual(23);
+      expect(high.minute).assertEqual(0);
+      const fallback = normalizeReminderSettings(Number.NaN, Number.NaN, Number.NaN);
+      expect(fallback.advanceDays).assertEqual(7);
+      expect(fallback.hour).assertEqual(9);
+      expect(fallback.minute).assertEqual(0);
     });
   });
 }
+

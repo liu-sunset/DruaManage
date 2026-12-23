@@ -2,7 +2,8 @@ import { notificationManager } from '@kit.NotificationKit';
 import { Medicine, MedicineStatus } from '../model/Medicine';
 import { MedicineService } from '../service/MedicineService';
 import { ReminderService } from '../service/ReminderService';
-import { diffDays, formatEpochDay, todayEpochDay } from '../common/DateUtils';
+import { ReminderSettingsService } from '../service/ReminderSettingsService';
+import { diffDays, formatEpochDay, minutesOfDay, todayEpochDay } from '../common/DateUtils';
 import { statusOf } from '../common/StatusUtils';
 import { buildReminderPlan } from '../common/ReminderPlan';
 import { MedicineRouteParam, EmptyRouteParam } from '../common/RouteParams';
@@ -162,8 +163,9 @@ struct Index {
   }
 
   private missingReminder(m: Medicine): boolean {
-    const plan = buildReminderPlan(m.expiryDay);
-    return (plan.t7 && m.reminderT7 === 0) || (plan.t0 && m.reminderT0 === 0);
+    const settings = ReminderSettingsService.get();
+    const plan = buildReminderPlan(m.expiryDay, todayEpochDay(), settings, minutesOfDay(), m.firstReminded);
+    return (plan.first && m.reminderT7 === 0) || (plan.expiry && m.reminderT0 === 0);
   }
 
   private async markHandled(m: Medicine): Promise<void> {

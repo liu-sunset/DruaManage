@@ -5,6 +5,7 @@ import { notificationManager } from '@kit.NotificationKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { DbHelper } from '../db/DbHelper';
 import { ReminderService } from '../service/ReminderService';
+import { ReminderSettingsService } from '../service/ReminderSettingsService';
 
 const DOMAIN = 0x0000;
 const TAG = 'EntryAbility';
@@ -16,6 +17,7 @@ export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     AppStorage.setOrCreate<number>('pendingMedicineId', -1);
     AppStorage.setOrCreate<number>('medicineDataVersion', 0);
+    ReminderSettingsService.init(this.context);
     DbHelper.init(this.context).then(() => {
       hilog.info(DOMAIN, TAG, 'DbHelper initialized');
       this.readMedicineId(want);

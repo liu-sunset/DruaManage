@@ -106,7 +106,7 @@
     },
     {
       "name": "reminder_rule_value",
-      "value": "到期前 7 天与到期当天各提醒一次"
+      "value": "进入提醒期时提醒一次，到期日当天再次提醒"
     },
     {
       "name": "data_note",
@@ -190,11 +190,35 @@
     },
     {
       "name": "expiry_hint_soon",
-      "value": "保存后将按到期前 7 天与到期当天提醒"
+      "value": "已进入提醒期，保存后将立即提醒一次，并在到期日再次提醒"
     },
     {
       "name": "expiry_hint_normal",
-      "value": "到期前 7 天与到期当天提醒"
+      "value": "进入提醒期时会提醒一次，到期日当天再次提醒"
+    },
+    {
+      "name": "reminder_plan_title",
+      "value": "提醒方案"
+    },
+    {
+      "name": "reminder_plan_subtitle",
+      "value": "进入提醒期时提醒一次，到期日当天再次提醒"
+    },
+    {
+      "name": "advance_days_label",
+      "value": "进入提醒期"
+    },
+    {
+      "name": "advance_days_hint",
+      "value": "距过期不超过该天数时进入提醒期"
+    },
+    {
+      "name": "reminder_time_label",
+      "value": "到期日提醒时间"
+    },
+    {
+      "name": "reminder_time_hint",
+      "value": "点击调整到期日当天的提醒时间"
     }
   ]
 }

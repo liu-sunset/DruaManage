@@ -5,8 +5,9 @@ export enum MedicineStatus {
 }
 
 export interface ReminderPlan {
-  t7: boolean;
-  t0: boolean;
+  first: boolean;
+  firstImmediate: boolean;
+  expiry: boolean;
 }
 
 export class Medicine {
@@ -19,6 +20,7 @@ export class Medicine {
   handled: boolean = false;
   reminderT7: number = 0;
   reminderT0: number = 0;
+  firstReminded: boolean = false;
   createdAt: number = 0;
   updatedAt: number = 0;
 }
