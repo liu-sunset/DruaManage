@@ -1,8 +1,9 @@
-import { NavPathStack, promptAction } from '@kit.ArkUI';
+import { promptAction } from '@kit.ArkUI';
 import { Medicine } from '../model/Medicine';
 import { MedicineService } from '../service/MedicineService';
 import { ReminderService } from '../service/ReminderService';
 import { dateToEpochDay, diffDays } from '../common/DateUtils';
+import { MedicineRouteParam } from '../common/RouteParams';
 import { Space, Radius } from '../theme/Theme';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -27,8 +28,12 @@ export struct EditMedicinePage {
   }
 
   private readParams(): void {
-    const arr = this.pathStack.getParamByName('EditMedicine') as Record<string, Object>[];
-    const id = (arr !== undefined && arr.length > 0) ? Number(arr[arr.length - 1]['medicineId'] ?? 0) : 0;
+    const arr = this.pathStack.getParamByName('EditMedicine') as MedicineRouteParam[];
+    let id = 0;
+    if (arr !== undefined && arr.length > 0) {
+      const param = arr[arr.length - 1];
+      id = param.medicineId;
+    }
     this.medicineId = id;
     this.isEdit = id > 0;
     this.titleText = this.isEdit ? '编辑药品' : '新增药品';

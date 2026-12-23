@@ -1,4 +1,3 @@
-import { NavPathStack } from '@kit.ArkUI';
 import { notificationManager } from '@kit.NotificationKit';
 import { Medicine, MedicineStatus } from '../model/Medicine';
 import { MedicineService } from '../service/MedicineService';
@@ -6,6 +5,7 @@ import { ReminderService } from '../service/ReminderService';
 import { diffDays, formatEpochDay, todayEpochDay } from '../common/DateUtils';
 import { statusOf } from '../common/StatusUtils';
 import { buildReminderPlan } from '../common/ReminderPlan';
+import { MedicineRouteParam, EmptyRouteParam } from '../common/RouteParams';
 import { EditMedicinePage } from './EditMedicine';
 import { SettingsPage } from './Settings';
 import { Space, Radius, MotionDuration } from '../theme/Theme';
@@ -47,12 +47,12 @@ struct Index {
     this.selectedId = id;
     const name = 'EditMedicine';
     this.pathStack.removeByName(name);
-    this.pathStack.pushPathByName(name, { medicineId: id });
+    this.pathStack.pushPathByName(name, new MedicineRouteParam(id));
   }
 
   private openSettings(): void {
     if (!this.pathStack.getAllPathName().includes('Settings')) {
-      this.pathStack.pushPathByName('Settings', {});
+      this.pathStack.pushPathByName('Settings', new EmptyRouteParam());
     }
   }
 
