@@ -29,7 +29,7 @@ export struct TodayMedicationPage {
   @StorageLink('medicationDataVersion') @Watch('onDataChanged') medicationDataVersion: number = 0;
   private activeDay: string = '';
   private dayTimer: number = -1;
-  private readonly titleOptions: NavigationTitleOptions = createImmersiveTitleOptions();
+  private readonly titleOptions: NavigationTitleOptions = createImmersiveTitleOptions($r('app.color.canvas'));
 
   aboutToAppear(): void {
     this.loadToday();

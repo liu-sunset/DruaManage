@@ -328,7 +328,7 @@ struct Index {
       return '今天的计划暂时没读出来。';
     }
     if (this.medicationToday.plans.length === 0) {
-      return '把每天的用药，安排得从容一些。';
+      return '把每天的用药，\n安排得从容一些。';
     }
     if (this.medicationToday.pendingCount > 0) {
       return `今天还有 ${this.medicationToday.pendingCount} 项待打卡。`;
@@ -466,7 +466,7 @@ struct Index {
               ForEach(this.medicationToday.plans, (plan: MedicationDayPlan) => {
                 Row({ space: Space.md }) {
                   Column({ space: Space.xxs }) {
-                    Text(plan.name.length > 0 ? plan.name : '每日用药计划')
+                    Text(plan.name)
                       .fontSize(TypeSize.body)
                       .lineHeight(TypeLine.body)
                       .fontWeight(FontWeight.Medium)
@@ -658,7 +658,7 @@ struct Index {
             .lineHeight(TypeLine.body)
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.text_primary'))
-          Text('每天要吃的药，先写下来。')
+          Text('每天要吃的药，\n先写下来。')
             .fontSize(TypeSize.meta)
             .lineHeight(TypeLine.meta)
             .fontColor($r('app.color.text_secondary'))
@@ -678,7 +678,7 @@ struct Index {
             .lineHeight(TypeLine.body)
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.success'))
-          Text(`今日 ${this.medicationToday.totalCount} 项，都已好好记录。`)
+          Text(`今日 ${this.medicationToday.totalCount} 项，\n都已好好记录。`)
             .fontSize(TypeSize.meta)
             .lineHeight(TypeLine.meta)
             .fontColor($r('app.color.text_secondary'))

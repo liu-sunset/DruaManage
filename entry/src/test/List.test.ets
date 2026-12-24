@@ -8,6 +8,7 @@ import medicationRulesTest from './MedicationRules.test';
 import reminderMutationLockTest from './ReminderMutationLock.test';
 import appNavigationTest from './AppNavigation.test';
 import responsiveLayoutTest from './ResponsiveLayout.test';
+import titleMaterialPolicyTest from './TitleMaterialPolicy.test';
 
 export default function testsuite() {
   localUnitTest();
@@ -20,4 +21,5 @@ export default function testsuite() {
   reminderMutationLockTest();
   appNavigationTest();
   responsiveLayoutTest();
+  titleMaterialPolicyTest();
 }

@@ -6,7 +6,7 @@ import {
   pageMarginForWidth,
   usesWideShell
 } from '../main/ets/common/ResponsiveLayout';
-import { LayoutSize, Space, TypeLine, TypeSize } from '../main/ets/theme/Theme';
+import { LayoutSize, Radius, Space, TypeLine, TypeSize } from '../main/ets/theme/Theme';
 
 export default function responsiveLayoutTest() {
   describe('ResponsiveLayoutTest', () => {
@@ -57,6 +57,11 @@ export default function responsiveLayoutTest() {
       expect(TypeLine.display).assertEqual(52);
       expect(TypeSize.body).assertEqual(16);
       expect(TypeLine.body).assertEqual(24);
+      expect(Radius.sm).assertEqual(12);
+      expect(Radius.md).assertEqual(16);
+      expect(Radius.lg).assertEqual(20);
+      expect(LayoutSize.formMax).assertEqual(720);
+      expect(LayoutSize.mediumContentMax).assertEqual(680);
     });
   });
 }

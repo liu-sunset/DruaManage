@@ -25,7 +25,7 @@ export struct EditMedicinePage {
   @State titleText: string = '新增药品';
   @State viewportWidth: number = 0;
   private original: Medicine | null = null;
-  private readonly titleOptions: NavigationTitleOptions = createImmersiveTitleOptions();
+  private readonly titleOptions: NavigationTitleOptions = createImmersiveTitleOptions($r('app.color.canvas'));
 
   aboutToAppear(): void {
     this.readParams();
@@ -317,6 +317,9 @@ export struct EditMedicinePage {
         .borderRadius(Radius.sm)
         .border({ width: 1.5, color: $r('app.color.control_border') })
         .backgroundColor($r('app.color.surface'))
+        .selectedTextStyle({ color: $r('app.color.brand') })
+        .textStyle({ color: $r('app.color.text_primary') })
+        .disappearTextStyle({ color: $r('app.color.text_tertiary') })
         .onDateChange((value: Date) => {
           this.expiryDate = value;
         })

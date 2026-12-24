@@ -22,7 +22,7 @@ export struct SettingsPage {
   @State settingsDirty: boolean = false;
   @State savingSettings: boolean = false;
   @State viewportWidth: number = 0;
-  private readonly titleOptions: NavigationTitleOptions = createImmersiveTitleOptions();
+  private readonly titleOptions: NavigationTitleOptions = createImmersiveTitleOptions($r('app.color.canvas'));
 
   aboutToAppear(): void {
     this.refresh();
@@ -246,6 +246,9 @@ export struct SettingsPage {
           .useMilitaryTime(true)
           .backgroundColor($r('app.color.surface_muted'))
           .borderRadius(Radius.sm)
+          .selectedTextStyle({ color: $r('app.color.brand') })
+          .textStyle({ color: $r('app.color.text_primary') })
+          .disappearTextStyle({ color: $r('app.color.text_tertiary') })
           .onChange((value: TimePickerResult) => {
             this.onTimeChange(value);
           })

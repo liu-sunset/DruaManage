@@ -3,6 +3,7 @@ import { DbHelper } from '../db/DbHelper';
 import {
   MAX_MEDICATION_ITEM_LENGTH,
   MAX_MEDICATION_ITEMS,
+  normalizePlanName,
   planCompleted,
   validatePlanName
 } from '../common/MedicationRules';
@@ -40,8 +41,8 @@ export class MedicationService {
   private static async readPlan(rs: relationalStore.ResultSet): Promise<MedicationPlan> {
     const plan = new MedicationPlan();
     plan.id = rs.getLong(rs.getColumnIndex('id'));
-    plan.name = rs.getString(rs.getColumnIndex('name'));
     plan.timeMinutes = rs.getLong(rs.getColumnIndex('time_minutes'));
+    plan.name = normalizePlanName(rs.getString(rs.getColumnIndex('name')), plan.timeMinutes);
     plan.createdAt = rs.getLong(rs.getColumnIndex('created_at'));
     plan.updatedAt = rs.getLong(rs.getColumnIndex('updated_at'));
     return plan;
@@ -115,13 +116,14 @@ export class MedicationService {
     }
     const store = await DbHelper.getStore();
     const now = Date.now();
+    const displayName = normalizePlanName(name, timeMinutes);
     const oldItems = id === 0 ? [] : await MedicationService.loadItems(id);
     store.beginTransaction();
     try {
       let planId = id;
       if (planId === 0) {
         const bucket: relationalStore.ValuesBucket = {
-          'name': name.trim(),
+          'name': displayName,
           'time_minutes': timeMinutes,
           'created_at': now,
           'updated_at': now
@@ -130,7 +132,7 @@ export class MedicationService {
       } else {
         await store.executeSql(
           'UPDATE medication_plan SET name = ?, time_minutes = ?, updated_at = ? WHERE id = ?',
-          [name.trim(), timeMinutes, now, planId]);
+          [displayName, timeMinutes, now, planId]);
       }
       const retained: number[] = [];
       for (let i = 0; i < seen.length; i++) {

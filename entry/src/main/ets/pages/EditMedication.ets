@@ -21,7 +21,7 @@ export struct EditMedicationPage {
   @State saving: boolean = false;
   @State viewportWidth: number = 0;
   private original: MedicationPlan | null = null;
-  private readonly titleOptions: NavigationTitleOptions = createImmersiveTitleOptions();
+  private readonly titleOptions: NavigationTitleOptions = createImmersiveTitleOptions($r('app.color.canvas'));
 
   aboutToAppear(): void {
     this.readParams();
@@ -210,6 +210,9 @@ export struct EditMedicationPage {
                   .borderRadius(Radius.sm)
                   .border({ width: 1.5, color: $r('app.color.control_border') })
                   .backgroundColor($r('app.color.surface'))
+                  .selectedTextStyle({ color: $r('app.color.brand') })
+                  .textStyle({ color: $r('app.color.text_primary') })
+                  .disappearTextStyle({ color: $r('app.color.text_tertiary') })
                   .onChange((value: TimePickerResult) => {
                     this.hour = value.hour;
                     this.minute = value.minute;
