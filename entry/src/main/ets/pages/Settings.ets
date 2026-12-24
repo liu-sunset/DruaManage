@@ -8,7 +8,9 @@ import {
   MIN_ADVANCE_DAYS,
   normalizeReminderSettings
 } from '../model/ReminderSettings';
-import { Space, Radius } from '../theme/Theme';
+import { createImmersiveTitleOptions } from '../common/TitleMaterial';
+import { pageMarginForWidth } from '../common/ResponsiveLayout';
+import { LayoutSize, Radius, Space, TypeLine, TypeSize } from '../theme/Theme';
 
 @Component
 export struct SettingsPage {
@@ -19,6 +21,8 @@ export struct SettingsPage {
   @State showTimePicker: boolean = false;
   @State settingsDirty: boolean = false;
   @State savingSettings: boolean = false;
+  @State viewportWidth: number = 0;
+  private readonly titleOptions: NavigationTitleOptions = createImmersiveTitleOptions();
 
   aboutToAppear(): void {
     this.refresh();
@@ -108,59 +112,73 @@ export struct SettingsPage {
   row(label: ResourceStr, value: ResourceStr) {
     Row() {
       Text(label)
-        .fontSize(16)
+        .fontSize(TypeSize.body)
+        .lineHeight(TypeLine.body)
+        .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.text_primary'))
       Blank()
       Text(value)
-        .fontSize(15)
+        .fontSize(TypeSize.meta)
+        .lineHeight(TypeLine.meta)
         .fontColor($r('app.color.text_secondary'))
+        .textAlign(TextAlign.End)
+        .constraintSize({ maxWidth: '68%' })
     }
     .width('100%')
-    .padding(Space.lg)
-    .borderRadius(Radius.card)
-    .backgroundColor($r('app.color.bg_card'))
+    .constraintSize({ minHeight: 72 })
+    .padding({ left: Space.lg, right: Space.lg, top: Space.md, bottom: Space.md })
+    .borderRadius(Radius.md)
+    .backgroundColor($r('app.color.surface'))
   }
 
   @Builder
   notifyRow() {
     Row() {
       Text($r('app.string.notification'))
-        .fontSize(16)
+        .fontSize(TypeSize.body)
+        .lineHeight(TypeLine.body)
+        .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.text_primary'))
       Blank()
       Text(this.notifyEnabled ? $r('app.string.enabled') : $r('app.string.disabled'))
-        .fontSize(15)
-        .fontColor(this.notifyEnabled ? $r('app.color.status_success') : $r('app.color.status_danger'))
+        .fontSize(TypeSize.meta)
+        .lineHeight(TypeLine.meta)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.notifyEnabled ? $r('app.color.success') : $r('app.color.danger'))
       if (!this.notifyEnabled) {
         Button($r('app.string.go_enable'))
-          .fontSize(13)
-          .fontColor($r('app.color.primary'))
-          .height(32)
+          .fontSize(TypeSize.label)
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.on_brand_subtle'))
+          .height(40)
           .padding({ left: Space.md, right: Space.md })
-          .margin({ left: Space.md })
-          .borderRadius(Radius.pill)
-          .backgroundColor($r('app.color.primary_subtle'))
+          .margin({ left: Space.sm })
+          .borderRadius(Radius.sm)
+          .backgroundColor($r('app.color.brand_subtle'))
           .onClick(() => {
             this.openSettings();
           })
       }
     }
     .width('100%')
-    .padding(Space.lg)
-    .borderRadius(Radius.card)
-    .backgroundColor($r('app.color.bg_card'))
+    .constraintSize({ minHeight: 72 })
+    .padding({ left: Space.lg, right: Space.lg, top: Space.sm, bottom: Space.sm })
+    .borderRadius(Radius.md)
+    .backgroundColor($r('app.color.surface'))
   }
 
   @Builder
   reminderPlanCard() {
     Column({ space: Space.lg }) {
       Text($r('app.string.reminder_plan_title'))
-        .fontSize(17)
+        .fontSize(TypeSize.section)
+        .lineHeight(TypeLine.section)
         .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.text_primary'))
       Row() {
         Text($r('app.string.advance_days_label'))
-          .fontSize(16)
+          .fontSize(TypeSize.body)
+          .lineHeight(TypeLine.body)
           .fontColor($r('app.color.text_primary'))
         Blank()
         Row({ space: Space.sm }) {
@@ -168,29 +186,30 @@ export struct SettingsPage {
             .width(40)
             .height(40)
             .padding(0)
-            .fontSize(18)
-            .fontColor($r('app.color.primary'))
-            .backgroundColor($r('app.color.primary_subtle'))
-            .borderRadius(Radius.pill)
+            .fontSize(TypeSize.cardTitle)
+            .fontColor($r('app.color.on_brand_subtle'))
+            .backgroundColor($r('app.color.brand_subtle'))
+            .borderRadius(Radius.sm)
             .enabled(this.advanceDays > MIN_ADVANCE_DAYS)
             .accessibilityText('减少提前天数')
             .onClick(() => {
               this.changeAdvanceDays(-1);
             })
           Text(this.advanceDays.toString() + ' 天')
-            .fontSize(16)
+            .fontSize(TypeSize.body)
+            .lineHeight(TypeLine.body)
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.text_primary'))
-            .width(52)
+            .width(64)
             .textAlign(TextAlign.Center)
           Button('+')
             .width(40)
             .height(40)
             .padding(0)
-            .fontSize(18)
-            .fontColor($r('app.color.primary'))
-            .backgroundColor($r('app.color.primary_subtle'))
-            .borderRadius(Radius.pill)
+            .fontSize(TypeSize.cardTitle)
+            .fontColor($r('app.color.on_brand_subtle'))
+            .backgroundColor($r('app.color.brand_subtle'))
+            .borderRadius(Radius.sm)
             .enabled(this.advanceDays < MAX_ADVANCE_DAYS)
             .accessibilityText('增加提前天数')
             .onClick(() => {
@@ -204,17 +223,18 @@ export struct SettingsPage {
 
       Row() {
         Text($r('app.string.reminder_time_label'))
-          .fontSize(16)
+          .fontSize(TypeSize.body)
+          .lineHeight(TypeLine.body)
           .fontColor($r('app.color.text_primary'))
         Blank()
         Button(this.timeText())
-          .fontSize(16)
+          .fontSize(TypeSize.body)
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.primary'))
-          .height(40)
+          .fontColor($r('app.color.on_brand_subtle'))
+          .height(48)
           .padding({ left: Space.lg, right: Space.lg })
-          .borderRadius(Radius.pill)
-          .backgroundColor($r('app.color.primary_subtle'))
+          .borderRadius(Radius.sm)
+          .backgroundColor($r('app.color.brand_subtle'))
           .onClick(() => {
             this.showTimePicker = !this.showTimePicker;
           })
@@ -224,19 +244,21 @@ export struct SettingsPage {
       if (this.showTimePicker) {
         TimePicker({ selected: this.pickerDate() })
           .useMilitaryTime(true)
+          .backgroundColor($r('app.color.surface_muted'))
+          .borderRadius(Radius.sm)
           .onChange((value: TimePickerResult) => {
             this.onTimeChange(value);
           })
       }
 
       Button(this.savingSettings ? $r('app.string.save_pending') : $r('app.string.save'))
-        .fontSize(15)
+        .fontSize(TypeSize.body)
         .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.on_primary'))
+        .fontColor($r('app.color.on_brand'))
         .width('100%')
-        .height(44)
-        .borderRadius(Radius.input)
-        .backgroundColor($r('app.color.primary'))
+        .height(52)
+        .borderRadius(Radius.md)
+        .backgroundColor($r('app.color.brand'))
         .enabled(this.settingsDirty && !this.savingSettings)
         .onClick(() => {
           this.saveReminderSettings();
@@ -244,32 +266,49 @@ export struct SettingsPage {
     }
     .width('100%')
     .padding(Space.lg)
-    .borderRadius(Radius.card)
-    .backgroundColor($r('app.color.bg_card'))
+    .borderRadius(Radius.lg)
+    .backgroundColor($r('app.color.surface'))
     .alignItems(HorizontalAlign.Start)
   }
 
   build() {
     NavDestination() {
       Scroll() {
-        Column({ space: Space.md }) {
-          this.notifyRow()
-          this.reminderPlanCard()
-          this.row($r('app.string.data_note'), $r('app.string.data_note_value'))
-          this.row($r('app.string.about'), $r('app.string.about_value'))
+        Row() {
+          Column({ space: Space.md }) {
+            this.notifyRow()
+            this.reminderPlanCard()
+            this.row($r('app.string.data_note'), $r('app.string.data_note_value'))
+            this.row($r('app.string.about'), $r('app.string.about_value'))
+          }
+          .width('100%')
+          .constraintSize({ maxWidth: LayoutSize.mediumContentMax })
+          .padding({
+            left: pageMarginForWidth(this.viewportWidth),
+            right: pageMarginForWidth(this.viewportWidth),
+            top: Space.xl,
+            bottom: Space.xxl
+          })
         }
         .width('100%')
-        .padding({ left: Space.pageMargin, right: Space.pageMargin, top: Space.sm, bottom: Space.xl })
+        .justifyContent(FlexAlign.Center)
       }
       .width('100%')
       .height('100%')
       .scrollBar(BarState.Off)
-      .backgroundColor($r('app.color.bg_page'))
+      .align(Alignment.Top)
+      .backgroundColor($r('app.color.canvas'))
     }
-    .title('设置')
+    .title('设置', this.titleOptions)
     .onShown(() => {
       this.refresh();
       this.loadReminderSettings();
+    })
+    .onAreaChange((_oldValue: Area, newValue: Area) => {
+      const width = Number(newValue.width);
+      if (Number.isFinite(width) && width > 0) {
+        this.viewportWidth = width;
+      }
     })
   }
 }

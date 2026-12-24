@@ -4,7 +4,9 @@ import { MedicationService } from '../service/MedicationService';
 import { MedicationReminderService } from '../service/MedicationReminderService';
 import { MedicationRouteParam } from '../common/RouteParams';
 import { formatMedicationTime, parseMedicationLines } from '../common/MedicationRules';
-import { Space, Radius } from '../theme/Theme';
+import { createImmersiveTitleOptions } from '../common/TitleMaterial';
+import { pageMarginForWidth } from '../common/ResponsiveLayout';
+import { LayoutSize, Radius, Space, TypeLine, TypeSize } from '../theme/Theme';
 
 @Component
 export struct EditMedicationPage {
@@ -17,7 +19,9 @@ export struct EditMedicationPage {
   @State errorText: string = '';
   @State loading: boolean = false;
   @State saving: boolean = false;
+  @State viewportWidth: number = 0;
   private original: MedicationPlan | null = null;
+  private readonly titleOptions: NavigationTitleOptions = createImmersiveTitleOptions();
 
   aboutToAppear(): void {
     this.readParams();
@@ -123,7 +127,7 @@ export struct EditMedicationPage {
       message: '删除后今日打卡记录和后续提醒会一并取消，此操作不可恢复。',
       buttons: [
         { text: '取消', color: $r('app.color.text_primary') },
-        { text: '删除', color: $r('app.color.status_danger') }
+        { text: '删除', color: $r('app.color.danger') }
       ]
     }).then((result) => {
       if (result.index === 1) {
@@ -150,164 +154,221 @@ export struct EditMedicationPage {
     NavDestination() {
       Column() {
         Scroll() {
-          Column({ space: Space.lg }) {
-            Column({ space: Space.xs }) {
-              Text('计划名称')
-                .fontSize(14)
-                .fontColor($r('app.color.text_secondary'))
-              TextInput({ text: this.planName, placeholder: '例如：早餐后用药（留空自动生成）' })
-                .fontSize(16)
-                .height(48)
-                .borderRadius(Radius.input)
-                .backgroundColor($r('app.color.bg_card'))
-                .onChange((value: string) => {
-                  this.planName = value;
-                  this.errorText = '';
-                })
-            }
-            .alignItems(HorizontalAlign.Start)
-            .width('100%')
-
-            Column({ space: Space.xs }) {
-              Text('每天提醒时间')
-                .fontSize(14)
-                .fontColor($r('app.color.text_secondary'))
-              Row() {
-                Text('从 ' + formatMedicationTime(this.hour * 60 + this.minute) + ' 开始')
-                  .fontSize(16)
+          Row() {
+            Column({ space: Space.lg }) {
+              Column({ space: Space.xs }) {
+                Text('计划名称')
+                  .fontSize(TypeSize.body)
+                  .lineHeight(TypeLine.body)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.text_secondary'))
+                TextInput({ text: this.planName, placeholder: '例如：早餐后用药（留空自动生成）' })
+                  .accessibilityText('计划名称')
+                  .fontSize(TypeSize.body)
                   .fontColor($r('app.color.text_primary'))
-                Blank()
-                Text('每 30 分钟检查一次')
-                  .fontSize(13)
-                  .fontColor($r('app.color.primary'))
+                  .caretColor($r('app.color.brand'))
+                  .height(56)
+                  .padding({ left: Space.md, right: Space.md })
+                  .borderRadius(Radius.sm)
+                  .border({ width: 1.5, color: $r('app.color.control_border') })
+                  .backgroundColor($r('app.color.surface'))
+                  .onChange((value: string) => {
+                    this.planName = value;
+                    this.errorText = '';
+                  })
               }
+              .alignItems(HorizontalAlign.Start)
               .width('100%')
-              .padding(Space.md)
-              .borderRadius(Radius.input)
-              .backgroundColor($r('app.color.primary_subtle'))
 
-              TimePicker({ selected: this.pickerDate() })
-                .useMilitaryTime(true)
-                .borderRadius(Radius.input)
-                .backgroundColor($r('app.color.bg_card'))
-                .onChange((value: TimePickerResult) => {
-                  this.hour = value.hour;
-                  this.minute = value.minute;
-                  this.errorText = '';
-                })
-            }
-            .alignItems(HorizontalAlign.Start)
-            .width('100%')
-
-            Column({ space: Space.xs }) {
-              Text('今天要吃哪些药')
-                .fontSize(14)
-                .fontColor($r('app.color.text_secondary'))
-              Text('每行一种药，每种药会成为一个可打卡的清单条目。')
-                .fontSize(13)
-                .fontColor($r('app.color.text_tertiary'))
-              TextArea({
-                text: this.itemText,
-                placeholder: '例如：\n阿莫西林 2 粒\n维生素 C 1 片\n降压药 1 片'
-              })
-                .fontSize(16)
-                .height(180)
-                .borderRadius(Radius.input)
-                .backgroundColor($r('app.color.bg_card'))
-                .onChange((value: string) => {
-                  this.itemText = value;
-                  this.errorText = '';
-                })
-              if (this.previewItems().length > 0) {
-                Row() {
-                  Text('今日清单预览')
-                    .fontSize(14)
+              Column({ space: Space.xs }) {
+                Text('每天提醒时间')
+                  .fontSize(TypeSize.body)
+                  .lineHeight(TypeLine.body)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.text_secondary'))
+                Row({ space: Space.sm }) {
+                  Text('从 ' + formatMedicationTime(this.hour * 60 + this.minute) + ' 开始')
+                    .fontSize(TypeSize.body)
+                    .lineHeight(TypeLine.body)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor($r('app.color.text_primary'))
+                    .fontColor($r('app.color.on_brand_subtle'))
                   Blank()
-                  Text(this.previewItems().length.toString() + ' 项待办')
-                    .fontSize(13)
-                    .fontColor($r('app.color.primary'))
+                  Text('每 30 分钟检查一次')
+                    .fontSize(TypeSize.label)
+                    .lineHeight(TypeLine.meta)
+                    .fontColor($r('app.color.on_brand_subtle'))
+                    .textAlign(TextAlign.End)
                 }
                 .width('100%')
-                .padding({ top: Space.xs })
-                Column({ space: Space.sm }) {
-                  ForEach(this.previewItems(), (item: string, index: number) => {
-                    Row({ space: Space.sm }) {
-                      Text('○')
-                        .fontSize(20)
-                        .fontWeight(FontWeight.Bold)
-                        .fontColor($r('app.color.status_warning'))
-                        .width(28)
-                        .textAlign(TextAlign.Center)
-                      Text(item)
-                        .fontSize(16)
-                        .fontColor($r('app.color.text_primary'))
-                        .layoutWeight(1)
-                    }
-                    .width('100%')
-                    .padding({ left: Space.sm, right: Space.sm, top: Space.sm, bottom: Space.sm })
-                    .borderRadius(Radius.input)
-                    .backgroundColor($r('app.color.bg_page'))
-                  }, (item: string, index: number) => index.toString() + '_' + item)
-                }
-                .width('100%')
-              }
-              Text('到达提醒时间后，只要今天还有未完成的条目，每 30 分钟提醒一次，直到全部打卡或手动跳过。')
-                .fontSize(13)
-                .fontColor($r('app.color.text_tertiary'))
-                .lineHeight(20)
-            }
-            .alignItems(HorizontalAlign.Start)
-            .width('100%')
+                .constraintSize({ minHeight: 56 })
+                .padding({ left: Space.md, right: Space.md, top: Space.sm, bottom: Space.sm })
+                .borderRadius(Radius.sm)
+                .backgroundColor($r('app.color.brand_subtle'))
 
-            if (this.errorText.length > 0) {
-              Text(this.errorText)
-                .fontSize(14)
-                .fontColor($r('app.color.status_danger'))
-                .width('100%')
+                TimePicker({ selected: this.pickerDate() })
+                  .useMilitaryTime(true)
+                  .borderRadius(Radius.sm)
+                  .border({ width: 1.5, color: $r('app.color.control_border') })
+                  .backgroundColor($r('app.color.surface'))
+                  .onChange((value: TimePickerResult) => {
+                    this.hour = value.hour;
+                    this.minute = value.minute;
+                    this.errorText = '';
+                  })
+              }
+              .alignItems(HorizontalAlign.Start)
+              .width('100%')
+
+              Column({ space: Space.xs }) {
+                Text('今天要吃哪些药')
+                  .fontSize(TypeSize.body)
+                  .lineHeight(TypeLine.body)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.text_secondary'))
+                Text('每行一种药，每种药会成为一个可打卡的清单条目。')
+                  .fontSize(TypeSize.meta)
+                  .lineHeight(TypeLine.meta)
+                  .fontColor($r('app.color.text_secondary'))
+                TextArea({
+                  text: this.itemText,
+                  placeholder: '例如：\n阿莫西林 2 粒\n维生素 C 1 片\n降压药 1 片'
+                })
+                  .accessibilityText('今天的用药清单，每行一种药')
+                  .fontSize(TypeSize.body)
+                  .fontColor($r('app.color.text_primary'))
+                  .caretColor($r('app.color.brand'))
+                  .height(180)
+                  .padding(Space.md)
+                  .borderRadius(Radius.sm)
+                  .border({ width: 1.5, color: $r('app.color.control_border') })
+                  .backgroundColor($r('app.color.surface'))
+                  .onChange((value: string) => {
+                    this.itemText = value;
+                    this.errorText = '';
+                  })
+                if (this.previewItems().length > 0) {
+                  Row() {
+                    Text('今日清单预览')
+                      .fontSize(TypeSize.meta)
+                      .lineHeight(TypeLine.meta)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor($r('app.color.text_primary'))
+                    Blank()
+                    Text(this.previewItems().length.toString() + ' 项待办')
+                      .fontSize(TypeSize.label)
+                      .lineHeight(TypeLine.meta)
+                      .fontColor($r('app.color.brand'))
+                  }
+                  .width('100%')
+                  .padding({ top: Space.xs, bottom: Space.xxs })
+                  Column({ space: Space.xs }) {
+                    ForEach(this.previewItems(), (item: string, index: number) => {
+                      Row({ space: Space.sm }) {
+                        Text('○')
+                          .fontSize(20)
+                          .fontWeight(FontWeight.Medium)
+                          .fontColor($r('app.color.warning'))
+                          .width(28)
+                          .textAlign(TextAlign.Center)
+                        Text(item)
+                          .fontSize(TypeSize.body)
+                          .lineHeight(TypeLine.body)
+                          .fontColor($r('app.color.text_primary'))
+                          .layoutWeight(1)
+                      }
+                      .width('100%')
+                      .constraintSize({ minHeight: 48 })
+                      .padding({ left: Space.sm, right: Space.sm, top: Space.sm, bottom: Space.sm })
+                      .borderRadius(Radius.sm)
+                      .backgroundColor($r('app.color.surface_muted'))
+                    }, (item: string, index: number) => index.toString() + '_' + item)
+                  }
+                  .width('100%')
+                }
+                Text('到达提醒时间后，只要今天还有未完成的条目，每 30 分钟提醒一次，直到全部打卡或手动跳过。')
+                  .fontSize(TypeSize.meta)
+                  .fontColor($r('app.color.text_tertiary'))
+                  .lineHeight(TypeLine.meta)
+              }
+              .alignItems(HorizontalAlign.Start)
+              .width('100%')
+
+              if (this.errorText.length > 0) {
+                Text(this.errorText)
+                  .fontSize(TypeSize.meta)
+                  .lineHeight(TypeLine.meta)
+                  .fontColor($r('app.color.danger'))
+                  .width('100%')
+              }
             }
+            .width('100%')
+            .constraintSize({ maxWidth: LayoutSize.formMax })
+            .padding({
+              left: pageMarginForWidth(this.viewportWidth),
+              right: pageMarginForWidth(this.viewportWidth),
+              top: Space.xl,
+              bottom: Space.xxl
+            })
           }
           .width('100%')
-          .padding({ left: Space.pageMargin, right: Space.pageMargin, top: Space.md, bottom: Space.xl })
+          .justifyContent(FlexAlign.Center)
         }
         .layoutWeight(1)
         .align(Alignment.Top)
         .scrollBar(BarState.Off)
 
-        Row({ space: Space.md }) {
-          if (this.planId > 0) {
-            Button('删除')
-              .fontSize(15)
-              .fontColor($r('app.color.status_danger'))
-              .height(48)
-              .padding({ left: Space.lg, right: Space.lg })
-              .borderRadius(Radius.input)
-              .backgroundColor($r('app.color.status_danger_bg'))
+        Row() {
+          Row({ space: Space.md }) {
+            if (this.planId > 0) {
+              Button('删除')
+                .fontSize(TypeSize.body)
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.danger'))
+                .height(52)
+                .padding({ left: Space.lg, right: Space.lg })
+                .borderRadius(Radius.md)
+                .backgroundColor($r('app.color.danger_bg'))
+                .onClick(() => {
+                  this.confirmDelete();
+                })
+            }
+            Button(this.saving ? '保存中…' : '保存计划')
+              .fontSize(TypeSize.body)
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.on_brand'))
+              .height(52)
+              .layoutWeight(1)
+              .borderRadius(Radius.md)
+              .backgroundColor($r('app.color.brand'))
+              .enabled(!this.saving && !this.loading)
               .onClick(() => {
-                this.confirmDelete();
+                this.save();
               })
           }
-          Button(this.saving ? '保存中…' : '保存计划')
-            .fontSize(15)
-            .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.on_primary'))
-            .height(48)
-            .layoutWeight(1)
-            .borderRadius(Radius.input)
-            .backgroundColor($r('app.color.primary'))
-            .enabled(!this.saving && !this.loading)
-            .onClick(() => {
-              this.save();
-            })
+          .width('100%')
+          .constraintSize({ maxWidth: LayoutSize.formMax })
+          .padding({
+            left: pageMarginForWidth(this.viewportWidth),
+            right: pageMarginForWidth(this.viewportWidth),
+            top: Space.sm,
+            bottom: Space.md
+          })
         }
         .width('100%')
-        .padding({ left: Space.pageMargin, right: Space.pageMargin, top: Space.sm, bottom: Space.md })
+        .justifyContent(FlexAlign.Center)
+        .backgroundColor($r('app.color.canvas'))
+        .border({ width: { top: 1 }, color: $r('app.color.divider') })
       }
       .width('100%')
       .height('100%')
-      .backgroundColor($r('app.color.bg_page'))
+      .backgroundColor($r('app.color.canvas'))
     }
-    .title(this.planId > 0 ? '编辑用药计划' : '新增用药计划')
+    .title(this.planId > 0 ? '编辑用药计划' : '新增用药计划', this.titleOptions)
+    .onAreaChange((_oldValue: Area, newValue: Area) => {
+      const width = Number(newValue.width);
+      if (Number.isFinite(width) && width > 0) {
+        this.viewportWidth = width;
+      }
+    })
   }
 }

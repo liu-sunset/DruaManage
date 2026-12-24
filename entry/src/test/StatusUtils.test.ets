@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@ohos/hypium';
 import { epochDayFromYmd } from '../main/ets/common/DateUtils';
-import { countdownText, statusOf, statusText } from '../main/ets/common/StatusUtils';
+import { countdownDisplay, countdownText, statusOf, statusText } from '../main/ets/common/StatusUtils';
 import { MedicineStatus } from '../main/ets/model/Medicine';
 
 export default function statusUtilsTest() {
@@ -21,6 +21,11 @@ export default function statusUtilsTest() {
       expect(countdownText(-27)).assertEqual('已过期27天');
       expect(countdownText(0)).assertEqual('今天到期');
       expect(countdownText(4)).assertEqual('剩余4天');
+    });
+    it('countdownDisplay_keeps_amounts_separated_and_readable', 0, () => {
+      expect(countdownDisplay(-27)).assertEqual('已过期 27 天');
+      expect(countdownDisplay(0)).assertEqual('今天到期');
+      expect(countdownDisplay(4)).assertEqual('剩余 4 天');
     });
   });
 }

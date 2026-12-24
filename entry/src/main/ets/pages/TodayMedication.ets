@@ -11,7 +11,9 @@ import { MedicationService } from '../service/MedicationService';
 import { MedicationReminderService } from '../service/MedicationReminderService';
 import { formatMedicationTime, localDayKey } from '../common/MedicationRules';
 import { MedicationRouteParam } from '../common/RouteParams';
-import { Space, Radius } from '../theme/Theme';
+import { createImmersiveTitleOptions } from '../common/TitleMaterial';
+import { pageMarginForWidth } from '../common/ResponsiveLayout';
+import { LayoutSize, Radius, Space, TypeLine, TypeSize } from '../theme/Theme';
 
 @Component
 export struct TodayMedicationPage {
@@ -23,9 +25,11 @@ export struct TodayMedicationPage {
   @State reminderError: string = '';
   @State notifyEnabled: boolean = true;
   @State busyKey: string = '';
+  @State viewportWidth: number = 0;
   @StorageLink('medicationDataVersion') @Watch('onDataChanged') medicationDataVersion: number = 0;
   private activeDay: string = '';
   private dayTimer: number = -1;
+  private readonly titleOptions: NavigationTitleOptions = createImmersiveTitleOptions();
 
   aboutToAppear(): void {
     this.loadToday();
@@ -172,14 +176,19 @@ export struct TodayMedicationPage {
         if (!this.notifyEnabled) {
           Row({ space: Space.sm }) {
             Text('系统通知未开启，到点后无法收到用药提醒。')
-              .fontSize(14)
+              .fontSize(TypeSize.meta)
+              .lineHeight(TypeLine.meta)
               .fontColor($r('app.color.text_primary'))
               .layoutWeight(1)
             Button('去开启')
-              .fontSize(13)
-              .height(32)
-              .fontColor($r('app.color.primary'))
-              .backgroundColor($r('app.color.primary_subtle'))
+              .fontSize(TypeSize.label)
+              .fontWeight(FontWeight.Medium)
+              .height(40)
+              .padding({ left: Space.md, right: Space.md })
+              .fontColor($r('app.color.warning'))
+              .backgroundColor($r('app.color.surface'))
+              .borderRadius(Radius.sm)
+              .border({ width: 1, color: $r('app.color.warning_border') })
               .onClick(() => {
                 this.openNotificationSettings();
               })
@@ -189,14 +198,19 @@ export struct TodayMedicationPage {
         if (this.reminderError.length > 0) {
           Row({ space: Space.sm }) {
             Text('提醒暂未生效：' + this.reminderError)
-              .fontSize(13)
-              .fontColor($r('app.color.status_danger'))
+              .fontSize(TypeSize.meta)
+              .lineHeight(TypeLine.meta)
+              .fontColor($r('app.color.danger'))
               .layoutWeight(1)
             Button('重试')
-              .fontSize(13)
-              .height(32)
-              .fontColor($r('app.color.status_danger'))
-              .backgroundColor(Color.Transparent)
+              .fontSize(TypeSize.label)
+              .fontWeight(FontWeight.Medium)
+              .height(40)
+              .padding({ left: Space.md, right: Space.md })
+              .fontColor($r('app.color.danger'))
+              .backgroundColor($r('app.color.surface'))
+              .borderRadius(Radius.sm)
+              .border({ width: 1, color: $r('app.color.danger_border') })
               .onClick(() => {
                 this.reconcileReminders();
               })
@@ -206,21 +220,23 @@ export struct TodayMedicationPage {
       }
       .width('100%')
       .padding(Space.md)
-      .borderRadius(Radius.card)
-      .backgroundColor($r('app.color.status_warning_bg'))
+      .borderRadius(Radius.md)
+      .backgroundColor($r('app.color.warning_bg'))
+      .border({ width: 1, color: $r('app.color.warning_border') })
     }
   }
 
   @Builder
   actionButton(label: string, primary: boolean, action: () => void) {
     Button(label)
-      .fontSize(13)
+      .fontSize(TypeSize.label)
       .fontWeight(FontWeight.Medium)
-      .fontColor(primary ? $r('app.color.on_primary') : $r('app.color.text_secondary'))
-      .height(34)
-      .padding({ left: Space.md, right: Space.md })
-      .borderRadius(Radius.pill)
-      .backgroundColor(primary ? $r('app.color.primary') : $r('app.color.bg_page'))
+      .fontColor(primary ? $r('app.color.on_brand') : $r('app.color.text_secondary'))
+      .height(48)
+      .padding({ left: Space.sm, right: Space.sm })
+      .borderRadius(Radius.sm)
+      .backgroundColor(primary ? $r('app.color.brand') : $r('app.color.surface'))
+      .border({ width: primary ? 0 : 1, color: $r('app.color.divider') })
       .onClick(action)
   }
 
@@ -228,25 +244,29 @@ export struct TodayMedicationPage {
   planCard(plan: MedicationDayPlan) {
     Column({ space: Space.md }) {
       Row({ space: Space.sm }) {
-        Column({ space: 2 }) {
+        Column({ space: Space.xxs }) {
           Text(plan.name)
-            .fontSize(18)
-            .fontWeight(FontWeight.Bold)
+            .fontSize(TypeSize.cardTitle)
+            .lineHeight(TypeLine.cardTitle)
+            .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.text_primary'))
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
           Text('每天 ' + formatMedicationTime(plan.timeMinutes) + ' · ' + this.progressText(plan))
-            .fontSize(13)
-            .fontColor(plan.completed ? $r('app.color.status_success') : $r('app.color.text_secondary'))
+            .fontSize(TypeSize.meta)
+            .lineHeight(TypeLine.meta)
+            .fontColor(plan.completed ? $r('app.color.success') : $r('app.color.text_secondary'))
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
         Button('编辑')
-          .fontSize(13)
-          .height(34)
+          .fontSize(TypeSize.label)
+          .fontWeight(FontWeight.Medium)
+          .height(40)
           .padding({ left: Space.md, right: Space.md })
-          .fontColor($r('app.color.primary'))
-          .backgroundColor($r('app.color.primary_subtle'))
+          .fontColor($r('app.color.on_brand_subtle'))
+          .backgroundColor($r('app.color.brand_subtle'))
+          .borderRadius(Radius.sm)
           .onClick(() => {
             this.openEditPlan(plan.id);
           })
@@ -257,13 +277,14 @@ export struct TodayMedicationPage {
         Row({ space: Space.sm }) {
           Text(item.status === MedicationCheckStatus.TAKEN ? '✓' : (item.status === MedicationCheckStatus.SKIPPED ? '—' : '○'))
             .fontSize(20)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(item.status === MedicationCheckStatus.TAKEN ? $r('app.color.status_success') :
-              (item.status === MedicationCheckStatus.SKIPPED ? $r('app.color.text_tertiary') : $r('app.color.status_warning')))
+            .fontWeight(FontWeight.Medium)
+            .fontColor(item.status === MedicationCheckStatus.TAKEN ? $r('app.color.success') :
+              (item.status === MedicationCheckStatus.SKIPPED ? $r('app.color.text_tertiary') : $r('app.color.warning')))
             .width(28)
             .textAlign(TextAlign.Center)
           Text(item.text)
-            .fontSize(16)
+            .fontSize(TypeSize.body)
+            .lineHeight(TypeLine.body)
             .fontColor(item.status === MedicationCheckStatus.PENDING ? $r('app.color.text_primary') :
               $r('app.color.text_secondary'))
             .decoration({
@@ -279,15 +300,17 @@ export struct TodayMedicationPage {
             })
           } else {
             Text(item.status === MedicationCheckStatus.TAKEN ? '已服' : '今日跳过')
-              .fontSize(12)
-              .fontColor(item.status === MedicationCheckStatus.TAKEN ? $r('app.color.status_success') : $r('app.color.text_tertiary'))
-              .padding({ left: Space.sm, right: Space.sm, top: 4, bottom: 4 })
-              .borderRadius(Radius.pill)
-              .backgroundColor(item.status === MedicationCheckStatus.TAKEN ? $r('app.color.status_success_bg') : $r('app.color.bg_page'))
+              .fontSize(TypeSize.caption)
+              .lineHeight(TypeLine.caption)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(item.status === MedicationCheckStatus.TAKEN ? $r('app.color.success') : $r('app.color.text_tertiary'))
+              .padding({ left: Space.sm, right: Space.sm, top: Space.xxs, bottom: Space.xxs })
+              .borderRadius(Radius.full)
+              .backgroundColor(item.status === MedicationCheckStatus.TAKEN ? $r('app.color.success_bg') : $r('app.color.divider'))
             Button('撤销')
-              .fontSize(12)
-              .height(30)
-              .padding({ left: Space.sm, right: Space.sm })
+              .fontSize(TypeSize.label)
+              .height(40)
+              .padding({ left: Space.xs, right: Space.xs })
               .fontColor($r('app.color.text_secondary'))
               .backgroundColor(Color.Transparent)
               .enabled(this.busyKey.length === 0)
@@ -298,18 +321,17 @@ export struct TodayMedicationPage {
         }
         .width('100%')
         .padding({ left: Space.sm, right: Space.xs, top: Space.sm, bottom: Space.sm })
-        .borderRadius(Radius.input)
-        .backgroundColor($r('app.color.bg_page'))
-        .opacity(item.status === MedicationCheckStatus.TAKEN ? 0.78 : 1)
+        .borderRadius(Radius.sm)
+        .backgroundColor($r('app.color.surface_muted'))
       }, (item: MedicationDayItem) => this.itemKey(plan, item))
     }
     .width('100%')
     .padding(Space.lg)
-    .borderRadius(Radius.card)
-    .backgroundColor($r('app.color.bg_card'))
+    .borderRadius(Radius.lg)
+    .backgroundColor($r('app.color.surface'))
     .border({
       width: this.focusPlanId === plan.id ? 1.5 : 0,
-      color: $r('app.color.primary')
+      color: $r('app.color.brand')
     })
   }
 
@@ -317,90 +339,124 @@ export struct TodayMedicationPage {
   emptyState() {
     Column({ space: Space.md }) {
       Text('还没有用药计划')
-        .fontSize(18)
+        .fontSize(TypeSize.section)
+        .lineHeight(TypeLine.section)
         .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.text_primary'))
       Text('把每天要吃的药列成清单，到点后每 30 分钟提醒一次，\n吃完一项就打卡一项。')
-        .fontSize(14)
+        .fontSize(TypeSize.body)
+        .lineHeight(TypeLine.body)
         .fontColor($r('app.color.text_secondary'))
         .textAlign(TextAlign.Center)
-        .lineHeight(22)
       Button('新增用药计划')
-        .fontSize(15)
-        .height(44)
-        .padding({ left: Space.xl, right: Space.xl })
-        .fontColor($r('app.color.on_primary'))
-        .backgroundColor($r('app.color.primary'))
+        .fontSize(TypeSize.body)
+        .fontWeight(FontWeight.Medium)
+        .height(52)
+        .padding({ left: Space.lg, right: Space.lg })
+        .margin({ top: Space.xs })
+        .fontColor($r('app.color.on_brand'))
+        .backgroundColor($r('app.color.brand'))
+        .borderRadius(Radius.md)
         .onClick(() => {
           this.openEditPlan(0);
         })
     }
     .width('100%')
-    .padding({ top: 88, left: Space.xl, right: Space.xl })
+    .padding({ top: Space.xxxl, bottom: Space.xxxl, left: Space.lg, right: Space.lg })
+    .borderRadius(Radius.lg)
+    .backgroundColor($r('app.color.surface'))
     .alignItems(HorizontalAlign.Center)
   }
 
   build() {
     NavDestination() {
-      Column({ space: Space.md }) {
-        if (this.today.plans.length > 0) {
-          Row() {
-            Column({ space: 2 }) {
-              Text(this.today.dayKey)
-                .fontSize(13)
-                .fontColor($r('app.color.text_secondary'))
-              Text(this.today.completedCount === this.today.totalCount ? '今天全部完成，做得好！' :
-                '待完成 ' + this.today.pendingCount + ' 项')
-                .fontSize(22)
-                .fontWeight(FontWeight.Bold)
-                .fontColor($r('app.color.text_primary'))
-            }
-            .alignItems(HorizontalAlign.Start)
-            .layoutWeight(1)
-            Button('新增计划')
-              .fontSize(14)
-              .height(40)
-              .padding({ left: Space.lg, right: Space.lg })
-              .fontColor($r('app.color.on_primary'))
-              .backgroundColor($r('app.color.primary'))
-              .onClick(() => {
-                this.openEditPlan(0);
-              })
-          }
-          .width('100%')
-        }
-        this.statusBanner()
-        if (this.errorText.length > 0) {
-          Text(this.errorText)
-            .fontSize(14)
-            .fontColor($r('app.color.status_danger'))
-            .width('100%')
-        }
-        if (this.loading) {
-          Text('正在加载…')
-            .fontSize(14)
-            .fontColor($r('app.color.text_secondary'))
-            .padding({ top: Space.xl })
-        } else if (this.today.plans.length === 0) {
-          this.emptyState()
-        } else {
-          List({ space: Space.md }) {
-            ForEach(this.today.plans, (plan: MedicationDayPlan) => {
-              ListItem() {
-                this.planCard(plan)
+      Row() {
+        Column({ space: Space.md }) {
+          if (this.today.plans.length > 0) {
+            Row({ space: Space.sm }) {
+              Column({ space: Space.xxs }) {
+                Text(this.today.dayKey)
+                  .fontSize(TypeSize.meta)
+                  .lineHeight(TypeLine.meta)
+                  .fontColor($r('app.color.text_secondary'))
+                Text(this.today.completedCount === this.today.totalCount ? '今天全部完成，做得好！' :
+                  '待完成 ' + this.today.pendingCount + ' 项')
+                  .fontSize(TypeSize.section)
+                  .lineHeight(TypeLine.section)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.text_primary'))
               }
-            }, (plan: MedicationDayPlan) => this.planKey(plan))
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+              Button('新增计划')
+                .fontSize(TypeSize.label)
+                .fontWeight(FontWeight.Medium)
+                .height(48)
+                .padding({ left: Space.md, right: Space.md })
+                .fontColor($r('app.color.on_brand'))
+                .backgroundColor($r('app.color.brand'))
+                .borderRadius(Radius.md)
+                .onClick(() => {
+                  this.openEditPlan(0);
+                })
+            }
+            .width('100%')
           }
-          .width('100%')
-          .layoutWeight(1)
-          .scrollBar(BarState.Off)
+          this.statusBanner()
+          if (this.errorText.length > 0) {
+            Text(this.errorText)
+              .fontSize(TypeSize.meta)
+              .lineHeight(TypeLine.meta)
+              .fontColor($r('app.color.danger'))
+              .width('100%')
+              .padding(Space.md)
+              .borderRadius(Radius.md)
+              .backgroundColor($r('app.color.danger_bg'))
+              .border({ width: 1, color: $r('app.color.danger_border') })
+          }
+          if (this.loading) {
+            Text('正在加载…')
+              .fontSize(TypeSize.meta)
+              .lineHeight(TypeLine.meta)
+              .fontColor($r('app.color.text_secondary'))
+              .padding({ top: Space.xl })
+          } else if (this.today.plans.length === 0) {
+            this.emptyState()
+          } else {
+            List({ space: Space.md }) {
+              ForEach(this.today.plans, (plan: MedicationDayPlan) => {
+                ListItem() {
+                  this.planCard(plan)
+                }
+              }, (plan: MedicationDayPlan) => this.planKey(plan))
+            }
+            .width('100%')
+            .layoutWeight(1)
+            .scrollBar(BarState.Off)
+            .edgeEffect(EdgeEffect.Spring)
+          }
         }
+        .width('100%')
+        .height('100%')
+        .constraintSize({ maxWidth: LayoutSize.mediumContentMax })
+        .padding({
+          left: pageMarginForWidth(this.viewportWidth),
+          right: pageMarginForWidth(this.viewportWidth),
+          top: Space.xl,
+          bottom: Space.md
+        })
       }
       .width('100%')
       .height('100%')
-      .padding({ left: Space.pageMargin, right: Space.pageMargin, top: Space.md, bottom: Space.sm })
-      .backgroundColor($r('app.color.bg_page'))
+      .justifyContent(FlexAlign.Center)
+      .backgroundColor($r('app.color.canvas'))
     }
-    .title('今日用药')
+    .title('今日用药', this.titleOptions)
+    .onAreaChange((_oldValue: Area, newValue: Area) => {
+      const width = Number(newValue.width);
+      if (Number.isFinite(width) && width > 0) {
+        this.viewportWidth = width;
+      }
+    })
   }
 }

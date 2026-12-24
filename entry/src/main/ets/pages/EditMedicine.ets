@@ -6,7 +6,9 @@ import { ReminderSettingsService } from '../service/ReminderSettingsService';
 import { dateToEpochDay, diffDays } from '../common/DateUtils';
 import { MedicineRouteParam } from '../common/RouteParams';
 import { medicineFormValues } from '../common/MedicineFormUtils';
-import { Space, Radius } from '../theme/Theme';
+import { createImmersiveTitleOptions } from '../common/TitleMaterial';
+import { pageMarginForWidth } from '../common/ResponsiveLayout';
+import { LayoutSize, Radius, Space, TypeLine, TypeSize } from '../theme/Theme';
 
 @Component
 export struct EditMedicinePage {
@@ -21,7 +23,9 @@ export struct EditMedicinePage {
   @State nameError: string = '';
   @State saving: boolean = false;
   @State titleText: string = '新增药品';
+  @State viewportWidth: number = 0;
   private original: Medicine | null = null;
+  private readonly titleOptions: NavigationTitleOptions = createImmersiveTitleOptions();
 
   aboutToAppear(): void {
     this.readParams();
@@ -72,14 +76,17 @@ export struct EditMedicinePage {
 
   @Builder
   fieldLabel(label: Resource, required: boolean) {
-    Row({ space: 2 }) {
+    Row({ space: Space.xxs }) {
       Text(label)
-        .fontSize(14)
+        .fontSize(TypeSize.body)
+        .lineHeight(TypeLine.body)
+        .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.text_secondary'))
       if (required) {
         Text('*')
-          .fontSize(14)
-          .fontColor($r('app.color.status_danger'))
+          .fontSize(TypeSize.body)
+          .lineHeight(TypeLine.body)
+          .fontColor($r('app.color.danger'))
       }
     }
   }
@@ -91,11 +98,14 @@ export struct EditMedicinePage {
       this.fieldLabel($r('app.string.name_label'), true)
       TextInput({ text: this.name })
         .accessibilityText($r('app.string.name_label'))
-        .fontSize(16)
+        .fontSize(TypeSize.body)
         .fontColor($r('app.color.text_primary'))
-        .height(48)
-        .borderRadius(Radius.input)
-        .backgroundColor($r('app.color.bg_card'))
+        .caretColor($r('app.color.brand'))
+        .height(56)
+        .padding({ left: Space.md, right: Space.md })
+        .borderRadius(Radius.sm)
+        .border({ width: 1.5, color: this.nameError.length > 0 ? $r('app.color.danger') : $r('app.color.control_border') })
+        .backgroundColor($r('app.color.surface'))
         .onChange((text: string) => {
           this.name = text;
           if (this.nameError.length > 0) {
@@ -104,8 +114,10 @@ export struct EditMedicinePage {
         })
       if (this.nameError.length > 0) {
         Text(this.nameError)
-          .fontSize(12)
-          .fontColor($r('app.color.status_danger'))
+          .fontSize(TypeSize.meta)
+          .lineHeight(TypeLine.meta)
+          .fontColor($r('app.color.danger'))
+          .width('100%')
       }
     }
     .alignItems(HorizontalAlign.Start)
@@ -118,11 +130,14 @@ export struct EditMedicinePage {
       this.fieldLabel($r('app.string.spec_label'), false)
       TextInput({ text: this.spec })
         .accessibilityText($r('app.string.spec_label'))
-        .fontSize(16)
+        .fontSize(TypeSize.body)
         .fontColor($r('app.color.text_primary'))
-        .height(48)
-        .borderRadius(Radius.input)
-        .backgroundColor($r('app.color.bg_card'))
+        .caretColor($r('app.color.brand'))
+        .height(56)
+        .padding({ left: Space.md, right: Space.md })
+        .borderRadius(Radius.sm)
+        .border({ width: 1.5, color: $r('app.color.control_border') })
+        .backgroundColor($r('app.color.surface'))
         .onChange((text: string) => {
           this.spec = text;
         })
@@ -137,11 +152,14 @@ export struct EditMedicinePage {
       this.fieldLabel($r('app.string.quantity_label'), false)
       TextInput({ text: this.quantityText })
         .accessibilityText($r('app.string.quantity_label'))
-        .fontSize(16)
+        .fontSize(TypeSize.body)
         .fontColor($r('app.color.text_primary'))
-        .height(48)
-        .borderRadius(Radius.input)
-        .backgroundColor($r('app.color.bg_card'))
+        .caretColor($r('app.color.brand'))
+        .height(56)
+        .padding({ left: Space.md, right: Space.md })
+        .borderRadius(Radius.sm)
+        .border({ width: 1.5, color: $r('app.color.control_border') })
+        .backgroundColor($r('app.color.surface'))
         .onChange((text: string) => {
           this.quantityText = text;
         })
@@ -156,11 +174,14 @@ export struct EditMedicinePage {
       this.fieldLabel($r('app.string.batch_label'), false)
       TextInput({ text: this.batchNo })
         .accessibilityText($r('app.string.batch_label'))
-        .fontSize(16)
+        .fontSize(TypeSize.body)
         .fontColor($r('app.color.text_primary'))
-        .height(48)
-        .borderRadius(Radius.input)
-        .backgroundColor($r('app.color.bg_card'))
+        .caretColor($r('app.color.brand'))
+        .height(56)
+        .padding({ left: Space.md, right: Space.md })
+        .borderRadius(Radius.sm)
+        .border({ width: 1.5, color: $r('app.color.control_border') })
+        .backgroundColor($r('app.color.surface'))
         .onChange((text: string) => {
           this.batchNo = text;
         })
@@ -262,7 +283,7 @@ export struct EditMedicinePage {
       message: $r('app.string.delete_confirm_message'),
       buttons: [
         { text: $r('app.string.cancel'), color: $r('app.color.text_primary') },
-        { text: $r('app.string.delete'), color: $r('app.color.status_danger') }
+        { text: $r('app.string.delete'), color: $r('app.color.danger') }
       ]
     }).then((result) => {
       if (result.index === 1) {
@@ -278,11 +299,14 @@ export struct EditMedicinePage {
     Column({ space: Space.xs }) {
       Row({ space: 2 }) {
         Text($r('app.string.expiry_label'))
-          .fontSize(14)
+          .fontSize(TypeSize.body)
+          .lineHeight(TypeLine.body)
+          .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.text_secondary'))
         Text('*')
-          .fontSize(14)
-          .fontColor($r('app.color.status_danger'))
+          .fontSize(TypeSize.body)
+          .lineHeight(TypeLine.body)
+          .fontColor($r('app.color.danger'))
       }
       DatePicker({
         start: new Date('1900-01-31'),
@@ -290,15 +314,18 @@ export struct EditMedicinePage {
         selected: this.expiryDate
       })
         .accessibilityText($r('app.string.expiry_label'))
-        .borderRadius(Radius.input)
-        .backgroundColor($r('app.color.bg_card'))
+        .borderRadius(Radius.sm)
+        .border({ width: 1.5, color: $r('app.color.control_border') })
+        .backgroundColor($r('app.color.surface'))
         .onDateChange((value: Date) => {
           this.expiryDate = value;
         })
       if (this.showExpiryHint()) {
         Text(this.expiryHint())
-          .fontSize(12)
-          .fontColor($r('app.color.text_tertiary'))
+          .fontSize(TypeSize.meta)
+          .lineHeight(TypeLine.meta)
+          .fontColor($r('app.color.warning'))
+          .width('100%')
       }
     }
     .alignItems(HorizontalAlign.Start)
@@ -309,58 +336,85 @@ export struct EditMedicinePage {
     NavDestination() {
       Column() {
         Scroll() {
-          Column({ space: Space.lg }) {
-            this.nameField()
-            this.specField()
-            this.quantityField()
-            this.batchField()
-            this.expiryField()
+          Row() {
+            Column({ space: Space.lg }) {
+              this.nameField()
+              this.specField()
+              this.quantityField()
+              this.batchField()
+              this.expiryField()
+            }
+            .width('100%')
+            .constraintSize({ maxWidth: LayoutSize.formMax })
+            .padding({
+              left: pageMarginForWidth(this.viewportWidth),
+              right: pageMarginForWidth(this.viewportWidth),
+              top: Space.xl,
+              bottom: Space.xxl
+            })
           }
           .width('100%')
-          .padding({ left: Space.pageMargin, right: Space.pageMargin, top: Space.sm, bottom: Space.xl })
+          .justifyContent(FlexAlign.Center)
         }
         .layoutWeight(1)
         .align(Alignment.Top)
         .scrollBar(BarState.Off)
 
-        Row({ space: Space.md }) {
-          if (this.isEdit) {
-            Button($r('app.string.delete'))
-              .fontSize(15)
-              .fontColor($r('app.color.status_danger'))
-              .height(48)
-              .padding({ left: Space.lg, right: Space.lg })
-              .borderRadius(Radius.input)
-              .backgroundColor($r('app.color.status_danger_bg'))
+        Row() {
+          Row({ space: Space.md }) {
+            if (this.isEdit) {
+              Button($r('app.string.delete'))
+                .fontSize(TypeSize.body)
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.danger'))
+                .height(52)
+                .padding({ left: Space.lg, right: Space.lg })
+                .borderRadius(Radius.md)
+                .backgroundColor($r('app.color.danger_bg'))
+                .onClick(() => {
+                  this.confirmDelete();
+                })
+            }
+            Button(this.saving ? $r('app.string.save_pending') : $r('app.string.save'))
+              .fontSize(TypeSize.body)
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.on_brand'))
+              .height(52)
+              .layoutWeight(1)
+              .borderRadius(Radius.md)
+              .backgroundColor($r('app.color.brand'))
+              .enabled(!this.saving)
               .onClick(() => {
-                this.confirmDelete();
+                this.save();
               })
           }
-          Blank()
-          Button(this.saving ? $r('app.string.save_pending') : $r('app.string.save'))
-            .fontSize(15)
-            .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.on_primary'))
-            .height(48)
-            .layoutWeight(1)
-            .borderRadius(Radius.input)
-            .backgroundColor($r('app.color.primary'))
-            .enabled(!this.saving)
-            .onClick(() => {
-              this.save();
-            })
+          .width('100%')
+          .constraintSize({ maxWidth: LayoutSize.formMax })
+          .padding({
+            left: pageMarginForWidth(this.viewportWidth),
+            right: pageMarginForWidth(this.viewportWidth),
+            top: Space.sm,
+            bottom: Space.md
+          })
         }
         .width('100%')
-        .padding({ left: Space.pageMargin, right: Space.pageMargin, top: Space.sm, bottom: Space.md })
-        .backgroundColor($r('app.color.bg_page'))
+        .justifyContent(FlexAlign.Center)
+        .backgroundColor($r('app.color.canvas'))
+        .border({ width: { top: 1 }, color: $r('app.color.divider') })
       }
       .width('100%')
       .height('100%')
-      .backgroundColor($r('app.color.bg_page'))
+      .backgroundColor($r('app.color.canvas'))
     }
-    .title(this.titleText)
+    .title(this.titleText, this.titleOptions)
     .onShown(() => {
       this.readParams();
+    })
+    .onAreaChange((_oldValue: Area, newValue: Area) => {
+      const width = Number(newValue.width);
+      if (Number.isFinite(width) && width > 0) {
+        this.viewportWidth = width;
+      }
     })
   }
 }

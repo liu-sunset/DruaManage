@@ -20,18 +20,6 @@
     { "name": "danger_border", "value": "#70433E" },
     { "name": "success", "value": "#8AD9BA" },
     { "name": "success_bg", "value": "#19362C" },
-    { "name": "start_window_background", "value": "#141715" },
-    { "name": "bg_page", "value": "#141715" },
-    { "name": "bg_card", "value": "#1D211E" },
-    { "name": "primary", "value": "#8BD5BF" },
-    { "name": "on_primary", "value": "#0B2922" },
-    { "name": "bg_card_pressed", "value": "#262C27" },
-    { "name": "primary_subtle", "value": "#203E35" },
-    { "name": "status_danger", "value": "#FFB8AC" },
-    { "name": "status_danger_bg", "value": "#422321" },
-    { "name": "status_warning", "value": "#FFD58A" },
-    { "name": "status_warning_bg", "value": "#3B2B16" },
-    { "name": "status_success", "value": "#8AD9BA" },
-    { "name": "status_success_bg", "value": "#19362C" }
+    { "name": "start_window_background", "value": "#141715" }
   ]
 }

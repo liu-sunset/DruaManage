@@ -8,8 +8,6 @@ export class Space {
   static readonly xxl: number = 40;
   static readonly xxxl: number = 48;
   static readonly xxxxl: number = 64;
-  // Compatibility aliases for pages still being migrated; new UI uses the scale above.
-  static readonly pageMargin: number = 16;
 }
 
 export class Radius {
@@ -19,10 +17,6 @@ export class Radius {
   static readonly lg: number = 20;
   static readonly xl: number = 28;
   static readonly full: number = 999;
-  // Compatibility aliases for pages still being migrated.
-  static readonly card: number = 20;
-  static readonly input: number = 12;
-  static readonly pill: number = 16;
 }
 
 /** Semantic type scale, in fp; line heights stay paired with their size. */
@@ -33,6 +27,7 @@ export class TypeSize {
   static readonly section: number = 22;
   static readonly cardTitle: number = 18;
   static readonly body: number = 16;
+  static readonly label: number = 14;
   static readonly meta: number = 14;
   static readonly caption: number = 12;
 }
