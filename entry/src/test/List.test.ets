@@ -6,6 +6,7 @@ import asyncSingletonTest from './AsyncSingleton.test';
 import medicineFormUtilsTest from './MedicineFormUtils.test';
 import medicationRulesTest from './MedicationRules.test';
 import reminderMutationLockTest from './ReminderMutationLock.test';
+import appNavigationTest from './AppNavigation.test';
 
 export default function testsuite() {
   localUnitTest();
@@ -16,4 +17,5 @@ export default function testsuite() {
   medicineFormUtilsTest();
   medicationRulesTest();
   reminderMutationLockTest();
+  appNavigationTest();
 }

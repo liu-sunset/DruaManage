@@ -12,11 +12,28 @@ import { buildReminderPlan } from '../common/ReminderPlan';
 import { MedicineRouteParam, EmptyRouteParam } from '../common/RouteParams';
 import { MedicationRouteParam } from '../common/RouteParams';
 import { localDayKey } from '../common/MedicationRules';
+import { openRootDestination, RootNavigationStack } from '../common/AppNavigation';
 import { EditMedicinePage } from './EditMedicine';
 import { EditMedicationPage } from './EditMedication';
 import { TodayMedicationPage } from './TodayMedication';
 import { SettingsPage } from './Settings';
 import { Space, Radius, MotionDuration } from '../theme/Theme';
+
+class NavStackAdapter implements RootNavigationStack {
+  private stack: NavPathStack;
+
+  constructor(stack: NavPathStack) {
+    this.stack = stack;
+  }
+
+  clear(animated?: boolean): void {
+    this.stack.clear(animated);
+  }
+
+  pushPathByName(name: string, param: Object): void {
+    this.stack.pushPathByName(name, param);
+  }
+}
 
 @Entry
 @Component
@@ -84,8 +101,7 @@ struct Index {
   private openMedicationToday(planId: number): void {
     this.selectedId = 0;
     this.focusMedicationPlanId = planId;
-    this.pathStack.removeByName('TodayMedication');
-    this.pathStack.pushPathByName('TodayMedication', new MedicationRouteParam(planId));
+    openRootDestination(new NavStackAdapter(this.pathStack), 'TodayMedication', new MedicationRouteParam(planId));
   }
 
   private async loadMedicationToday(): Promise<void> {
@@ -98,16 +114,12 @@ struct Index {
 
   private openEdit(id: number): void {
     this.selectedId = id;
-    const name = 'EditMedicine';
-    this.pathStack.removeByName(name);
-    this.pathStack.pushPathByName(name, new MedicineRouteParam(id));
+    openRootDestination(new NavStackAdapter(this.pathStack), 'EditMedicine', new MedicineRouteParam(id));
   }
 
   private openSettings(): void {
     this.selectedId = 0;
-    if (!this.pathStack.getAllPathName().includes('Settings')) {
-      this.pathStack.pushPathByName('Settings', new EmptyRouteParam());
-    }
+    openRootDestination(new NavStackAdapter(this.pathStack), 'Settings', new EmptyRouteParam());
   }
 
   async loadData(): Promise<void> {
