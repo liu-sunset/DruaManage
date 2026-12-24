@@ -1,10 +1,6 @@
-#!/usr/bin/env python3
-"""Build the layered HarmonyOS app icon and splash icon from the approved mark.
+"""把根目录用户提供的 ico.png 直接生成为 HarmonyOS 图标资源。
 
-The mark in design/app-icon/capsule-mark.png is the alpha silhouette isolated
-from the supplied root artwork (ico.png), with its background and watermark
-removed. Layered icons follow the HarmonyOS resource guidance: a transparent
-foreground, a solid fully opaque background, and no pre-applied rounded mask.
+只做必要的尺寸适配和系统遮罩形状处理，不裁剪、不描边、不调整配色。
 """
 
 from pathlib import Path
@@ -13,91 +9,66 @@ from PIL import Image, ImageDraw
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MASTER = ROOT / "design" / "app-icon" / "capsule-mark.png"
+SOURCE = ROOT / "ico.png"
+ICON_DIRS = (
+    ROOT / "AppScope/resources/base/media",
+    ROOT / "entry/src/main/resources/base/media",
+)
+START_ICON = ROOT / "entry/src/main/resources/base/media/startIcon.png"
 
 ICON_SIZE = 1024
-GLYPH_WIDTH = 372
-GLYPH_HEIGHT = 700
-
-# 深湖蓝作底，暖象牙作胶囊标记；纯色背景由系统负责圆角遮罩。
-DEEP_LAKE = (23, 59, 75, 255)
-WARM_IVORY = (248, 245, 235, 255)
-
 START_ICON_SIZE = 152
-START_ICON_HEIGHT = 104
 START_ICON_RADIUS = 34
 
-ICON_DIRS = (
-    ROOT / "AppScope" / "resources" / "base" / "media",
-    ROOT / "entry" / "src" / "main" / "resources" / "base" / "media",
-)
-START_ICON = ROOT / "entry" / "src" / "main" / "resources" / "base" / "media" / "startIcon.png"
+
+def load_source() -> Image.Image:
+    """读取原图像素；后续缩放不会重绘或重新着色。"""
+    if not SOURCE.is_file():
+        raise FileNotFoundError(f"缺少用户提供的图标原图: {SOURCE}")
+    with Image.open(SOURCE) as image:
+        if image.format != "PNG":
+            raise ValueError("ico.png 必须是 PNG 文件")
+        return image.convert("RGBA")
 
 
-def mark_alpha() -> Image.Image:
-    """Return the cleaned source silhouette as a one-channel mask."""
-    with Image.open(MASTER) as mark:
-        return mark.convert("RGBA").getchannel("A")
+def make_background(source: Image.Image) -> Image.Image:
+    """完整保留原图内容，仅将整张图等比例缩放到分层图标要求的尺寸。"""
+    return source.resize((ICON_SIZE, ICON_SIZE), Image.Resampling.LANCZOS)
 
 
-def make_glyph_layer() -> Image.Image:
-    """Center the supplied capsule mark on a transparent 1024px foreground."""
-    mask = mark_alpha().resize((GLYPH_WIDTH, GLYPH_HEIGHT), Image.Resampling.LANCZOS)
-    ink = Image.new("RGBA", mask.size, WARM_IVORY)
-    ink.putalpha(mask)
-
-    foreground = Image.new("RGBA", (ICON_SIZE, ICON_SIZE), (0, 0, 0, 0))
-    offset = ((ICON_SIZE - GLYPH_WIDTH) // 2, (ICON_SIZE - GLYPH_HEIGHT) // 2)
-    foreground.alpha_composite(ink, offset)
-    return foreground
+def make_foreground() -> Image.Image:
+    """提供合法的透明前景；原图的全部视觉内容保留在背景图层。"""
+    return Image.new("RGBA", (ICON_SIZE, ICON_SIZE), (0, 0, 0, 0))
 
 
-def make_background() -> Image.Image:
-    """Return a solid RGBA background with alpha 255 on every pixel."""
-    return Image.new("RGBA", (ICON_SIZE, ICON_SIZE), DEEP_LAKE)
-
-
-def make_start_icon() -> Image.Image:
-    """Compose the launch icon as a small rounded tile inside its 152px canvas."""
-    # Supersampling keeps the icon's own corners smooth in the splash window.
+def make_start_icon(source: Image.Image) -> Image.Image:
+    """启动图标直接使用原图内容，仅加系统图标式的圆角透明遮罩。"""
+    resized = source.resize((START_ICON_SIZE, START_ICON_SIZE), Image.Resampling.LANCZOS)
     scale = 8
-    large = Image.new("L", (START_ICON_SIZE * scale, START_ICON_SIZE * scale), 0)
-    ImageDraw.Draw(large).rounded_rectangle(
+    mask = Image.new("L", (START_ICON_SIZE * scale, START_ICON_SIZE * scale), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
         (0, 0, START_ICON_SIZE * scale - 1, START_ICON_SIZE * scale - 1),
         radius=START_ICON_RADIUS * scale,
         fill=255,
     )
-    rounded = large.resize((START_ICON_SIZE, START_ICON_SIZE), Image.Resampling.LANCZOS)
-
-    tile = Image.new("RGBA", (START_ICON_SIZE, START_ICON_SIZE), DEEP_LAKE)
-    tile.putalpha(rounded)
-
-    width = round(GLYPH_WIDTH * START_ICON_HEIGHT / GLYPH_HEIGHT)
-    mask = mark_alpha().resize((width, START_ICON_HEIGHT), Image.Resampling.LANCZOS)
-    ink = Image.new("RGBA", mask.size, WARM_IVORY)
-    ink.putalpha(mask)
-    tile.alpha_composite(
-        ink,
-        ((START_ICON_SIZE - width) // 2, (START_ICON_SIZE - START_ICON_HEIGHT) // 2),
-    )
-    return tile
+    mask = mask.resize((START_ICON_SIZE, START_ICON_SIZE), Image.Resampling.LANCZOS)
+    resized.putalpha(mask)
+    return resized
 
 
 def main() -> None:
-    background = make_background()
-    foreground = make_glyph_layer()
+    source = load_source()
+    background = make_background(source)
+    foreground = make_foreground()
+    start_icon = make_start_icon(source)
+
     for directory in ICON_DIRS:
-        if not directory.is_dir():
-            raise FileNotFoundError(f"Missing HarmonyOS resource directory: {directory}")
+        directory.mkdir(parents=True, exist_ok=True)
         background.save(directory / "background.png", format="PNG", optimize=True)
         foreground.save(directory / "foreground.png", format="PNG", optimize=True)
-
-    make_start_icon().save(START_ICON, format="PNG", optimize=True)
-
-    print(
-        "Generated layered icons (deep lake #173B4B, warm ivory #F8F5EB, "
-        f"mark {GLYPH_WIDTH}x{GLYPH_HEIGHT}) and {START_ICON_SIZE}px launch icon."
-    )
+    START_ICON.parent.mkdir(parents=True, exist_ok=True)
+    start_icon.save(START_ICON, format="PNG", optimize=True)
+    print("已使用 ico.png 原始配色更新分层图标与启动图标。")
 
 
 if __name__ == "__main__":
