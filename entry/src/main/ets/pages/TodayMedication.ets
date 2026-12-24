@@ -264,8 +264,8 @@ export struct TodayMedicationPage {
           .fontWeight(FontWeight.Medium)
           .height(40)
           .padding({ left: Space.md, right: Space.md })
-          .fontColor($r('app.color.on_brand_subtle'))
-          .backgroundColor($r('app.color.brand_subtle'))
+          .fontColor($r('app.color.on_secondary'))
+          .backgroundColor($r('app.color.secondary'))
           .borderRadius(Radius.sm)
           .onClick(() => {
             this.openEditPlan(plan.id);
@@ -303,7 +303,7 @@ export struct TodayMedicationPage {
               .fontSize(TypeSize.caption)
               .lineHeight(TypeLine.caption)
               .fontWeight(FontWeight.Medium)
-              .fontColor(item.status === MedicationCheckStatus.TAKEN ? $r('app.color.success') : $r('app.color.text_tertiary'))
+              .fontColor(item.status === MedicationCheckStatus.TAKEN ? $r('app.color.success') : $r('app.color.text_secondary'))
               .padding({ left: Space.sm, right: Space.sm, top: Space.xxs, bottom: Space.xxs })
               .borderRadius(Radius.full)
               .backgroundColor(item.status === MedicationCheckStatus.TAKEN ? $r('app.color.success_bg') : $r('app.color.divider'))
@@ -331,7 +331,7 @@ export struct TodayMedicationPage {
     .backgroundColor($r('app.color.surface'))
     .border({
       width: this.focusPlanId === plan.id ? 1.5 : 0,
-      color: $r('app.color.brand')
+      color: $r('app.color.brand_ink')
     })
   }
 
@@ -452,6 +452,7 @@ export struct TodayMedicationPage {
       .backgroundColor($r('app.color.canvas'))
     }
     .title('今日用药', this.titleOptions)
+    .backgroundColor($r('app.color.canvas'))
     .onAreaChange((_oldValue: Area, newValue: Area) => {
       const width = Number(newValue.width);
       if (Number.isFinite(width) && width > 0) {

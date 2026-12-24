@@ -690,11 +690,11 @@ struct Index {
       Button(this.summaryActionLabel())
         .fontSize(TypeSize.body)
         .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.on_brand_subtle'))
+        .fontColor($r('app.color.on_secondary'))
         .height(LayoutSize.minTouch)
         .padding({ left: Space.md, right: Space.md })
         .borderRadius(Radius.md)
-        .backgroundColor($r('app.color.brand_subtle'))
+        .backgroundColor($r('app.color.secondary'))
         .enabled(this.medicationLoaded)
         .onClick(() => {
           this.summaryAction();
@@ -717,11 +717,11 @@ struct Index {
       Button($r('app.string.go_enable'))
         .fontSize(TypeSize.body)
         .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.on_brand_subtle'))
+        .fontColor($r('app.color.on_brand'))
         .height(LayoutSize.minTouch)
         .padding({ left: Space.sm, right: Space.sm })
         .borderRadius(Radius.sm)
-        .backgroundColor($r('app.color.brand_subtle'))
+        .backgroundColor($r('app.color.brand'))
         .onClick(() => {
           this.openSettings();
         })
@@ -756,7 +756,7 @@ struct Index {
         .width(this.activeTab === index ? 28 : 0)
         .height(3)
         .borderRadius(2)
-        .backgroundColor($r('app.color.brand'))
+        .backgroundColor($r('app.color.brand_ink'))
     }
     .height(LayoutSize.minTouch)
     .justifyContent(FlexAlign.Center)
@@ -903,11 +903,11 @@ struct Index {
         Button($r('app.string.buy_new'))
           .fontSize(TypeSize.meta)
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.on_brand_subtle'))
+          .fontColor($r('app.color.on_secondary'))
           .height(LayoutSize.minSmallTarget)
           .padding({ left: Space.sm, right: Space.sm })
           .borderRadius(Radius.sm)
-          .backgroundColor($r('app.color.brand_subtle'))
+          .backgroundColor($r('app.color.secondary'))
           .onClick(() => {
             this.markHandled(item);
           })

@@ -149,12 +149,12 @@ export struct SettingsPage {
         Button($r('app.string.go_enable'))
           .fontSize(TypeSize.label)
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.on_brand_subtle'))
+          .fontColor($r('app.color.on_brand'))
           .height(40)
           .padding({ left: Space.md, right: Space.md })
           .margin({ left: Space.sm })
           .borderRadius(Radius.sm)
-          .backgroundColor($r('app.color.brand_subtle'))
+          .backgroundColor($r('app.color.brand'))
           .onClick(() => {
             this.openSettings();
           })
@@ -187,8 +187,8 @@ export struct SettingsPage {
             .height(40)
             .padding(0)
             .fontSize(TypeSize.cardTitle)
-            .fontColor($r('app.color.on_brand_subtle'))
-            .backgroundColor($r('app.color.brand_subtle'))
+            .fontColor($r('app.color.on_secondary'))
+            .backgroundColor($r('app.color.secondary'))
             .borderRadius(Radius.sm)
             .enabled(this.advanceDays > MIN_ADVANCE_DAYS)
             .accessibilityText('减少提前天数')
@@ -207,8 +207,8 @@ export struct SettingsPage {
             .height(40)
             .padding(0)
             .fontSize(TypeSize.cardTitle)
-            .fontColor($r('app.color.on_brand_subtle'))
-            .backgroundColor($r('app.color.brand_subtle'))
+            .fontColor($r('app.color.on_secondary'))
+            .backgroundColor($r('app.color.secondary'))
             .borderRadius(Radius.sm)
             .enabled(this.advanceDays < MAX_ADVANCE_DAYS)
             .accessibilityText('增加提前天数')
@@ -230,11 +230,11 @@ export struct SettingsPage {
         Button(this.timeText())
           .fontSize(TypeSize.body)
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.on_brand_subtle'))
+          .fontColor($r('app.color.on_secondary'))
           .height(48)
           .padding({ left: Space.lg, right: Space.lg })
           .borderRadius(Radius.sm)
-          .backgroundColor($r('app.color.brand_subtle'))
+          .backgroundColor($r('app.color.secondary'))
           .onClick(() => {
             this.showTimePicker = !this.showTimePicker;
           })
@@ -246,7 +246,7 @@ export struct SettingsPage {
           .useMilitaryTime(true)
           .backgroundColor($r('app.color.surface_muted'))
           .borderRadius(Radius.sm)
-          .selectedTextStyle({ color: $r('app.color.brand') })
+          .selectedTextStyle({ color: $r('app.color.brand_ink') })
           .textStyle({ color: $r('app.color.text_primary') })
           .disappearTextStyle({ color: $r('app.color.text_tertiary') })
           .onChange((value: TimePickerResult) => {
@@ -303,6 +303,7 @@ export struct SettingsPage {
       .backgroundColor($r('app.color.canvas'))
     }
     .title('设置', this.titleOptions)
+    .backgroundColor($r('app.color.canvas'))
     .onShown(() => {
       this.refresh();
       this.loadReminderSettings();

@@ -100,7 +100,7 @@ export struct EditMedicinePage {
         .accessibilityText($r('app.string.name_label'))
         .fontSize(TypeSize.body)
         .fontColor($r('app.color.text_primary'))
-        .caretColor($r('app.color.brand'))
+        .caretColor($r('app.color.brand_ink'))
         .height(56)
         .padding({ left: Space.md, right: Space.md })
         .borderRadius(Radius.sm)
@@ -132,7 +132,7 @@ export struct EditMedicinePage {
         .accessibilityText($r('app.string.spec_label'))
         .fontSize(TypeSize.body)
         .fontColor($r('app.color.text_primary'))
-        .caretColor($r('app.color.brand'))
+        .caretColor($r('app.color.brand_ink'))
         .height(56)
         .padding({ left: Space.md, right: Space.md })
         .borderRadius(Radius.sm)
@@ -154,7 +154,7 @@ export struct EditMedicinePage {
         .accessibilityText($r('app.string.quantity_label'))
         .fontSize(TypeSize.body)
         .fontColor($r('app.color.text_primary'))
-        .caretColor($r('app.color.brand'))
+        .caretColor($r('app.color.brand_ink'))
         .height(56)
         .padding({ left: Space.md, right: Space.md })
         .borderRadius(Radius.sm)
@@ -176,7 +176,7 @@ export struct EditMedicinePage {
         .accessibilityText($r('app.string.batch_label'))
         .fontSize(TypeSize.body)
         .fontColor($r('app.color.text_primary'))
-        .caretColor($r('app.color.brand'))
+        .caretColor($r('app.color.brand_ink'))
         .height(56)
         .padding({ left: Space.md, right: Space.md })
         .borderRadius(Radius.sm)
@@ -317,7 +317,7 @@ export struct EditMedicinePage {
         .borderRadius(Radius.sm)
         .border({ width: 1.5, color: $r('app.color.control_border') })
         .backgroundColor($r('app.color.surface'))
-        .selectedTextStyle({ color: $r('app.color.brand') })
+        .selectedTextStyle({ color: $r('app.color.brand_ink') })
         .textStyle({ color: $r('app.color.text_primary') })
         .disappearTextStyle({ color: $r('app.color.text_tertiary') })
         .onDateChange((value: Date) => {
@@ -410,6 +410,7 @@ export struct EditMedicinePage {
       .backgroundColor($r('app.color.canvas'))
     }
     .title(this.titleText, this.titleOptions)
+    .backgroundColor($r('app.color.canvas'))
     .onShown(() => {
       this.readParams();
     })

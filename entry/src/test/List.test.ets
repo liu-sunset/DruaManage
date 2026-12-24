@@ -9,6 +9,7 @@ import reminderMutationLockTest from './ReminderMutationLock.test';
 import appNavigationTest from './AppNavigation.test';
 import responsiveLayoutTest from './ResponsiveLayout.test';
 import titleMaterialPolicyTest from './TitleMaterialPolicy.test';
+import themePaletteTest from './ThemePalette.test';
 
 export default function testsuite() {
   localUnitTest();
@@ -22,4 +23,5 @@ export default function testsuite() {
   appNavigationTest();
   responsiveLayoutTest();
   titleMaterialPolicyTest();
+  themePaletteTest();
 }

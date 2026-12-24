@@ -166,7 +166,7 @@ export struct EditMedicationPage {
                   .accessibilityText('计划名称')
                   .fontSize(TypeSize.body)
                   .fontColor($r('app.color.text_primary'))
-                  .caretColor($r('app.color.brand'))
+                  .caretColor($r('app.color.brand_ink'))
                   .height(56)
                   .padding({ left: Space.md, right: Space.md })
                   .borderRadius(Radius.sm)
@@ -210,7 +210,7 @@ export struct EditMedicationPage {
                   .borderRadius(Radius.sm)
                   .border({ width: 1.5, color: $r('app.color.control_border') })
                   .backgroundColor($r('app.color.surface'))
-                  .selectedTextStyle({ color: $r('app.color.brand') })
+                  .selectedTextStyle({ color: $r('app.color.brand_ink') })
                   .textStyle({ color: $r('app.color.text_primary') })
                   .disappearTextStyle({ color: $r('app.color.text_tertiary') })
                   .onChange((value: TimePickerResult) => {
@@ -239,7 +239,7 @@ export struct EditMedicationPage {
                   .accessibilityText('今天的用药清单，每行一种药')
                   .fontSize(TypeSize.body)
                   .fontColor($r('app.color.text_primary'))
-                  .caretColor($r('app.color.brand'))
+                  .caretColor($r('app.color.brand_ink'))
                   .height(180)
                   .padding(Space.md)
                   .borderRadius(Radius.sm)
@@ -260,7 +260,7 @@ export struct EditMedicationPage {
                     Text(this.previewItems().length.toString() + ' 项待办')
                       .fontSize(TypeSize.label)
                       .lineHeight(TypeLine.meta)
-                      .fontColor($r('app.color.brand'))
+                      .fontColor($r('app.color.brand_ink'))
                   }
                   .width('100%')
                   .padding({ top: Space.xs, bottom: Space.xxs })
@@ -367,6 +367,7 @@ export struct EditMedicationPage {
       .backgroundColor($r('app.color.canvas'))
     }
     .title(this.planId > 0 ? '编辑用药计划' : '新增用药计划', this.titleOptions)
+    .backgroundColor($r('app.color.canvas'))
     .onAreaChange((_oldValue: Area, newValue: Area) => {
       const width = Number(newValue.width);
       if (Number.isFinite(width) && width > 0) {
