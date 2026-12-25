@@ -1,10 +1,24 @@
 {
   "app": {
-    "signingConfigs": [],
+    "signingConfigs": [
+      {
+        "name": "release",
+        "type": "HarmonyOS",
+        "material": {
+          "storeFile": "D:/Harmony/DruaManage/.release-signing/druamanage-release.p12",
+          "storePassword": "000000347699bba40d58e90a169b25cd268e3817ba319ca76ba0409c4659083b3c9aeb59b4e10ddb2eb06ec30a0e41603009ac32f8b062694c279029d0b2afae762d17b7",
+          "keyAlias": "druamanageRelease",
+          "keyPassword": "000000347699bba40d58e90a169b25cd268e3817ba319ca76ba0409c4659083b3c9aeb59b4e10ddb2eb06ec30a0e41603009ac32f8b062694c279029d0b2afae762d17b7",
+          "signAlg": "SHA256withECDSA",
+          "profile": "D:/Harmony/DruaManage/.release-signing/DruaManageReleaseProfileRelease.p7b",
+          "certpath": "D:/Harmony/DruaManage/.release-signing/DruaManageRelease.cer"
+        }
+      }
+    ],
     "products": [
       {
         "name": "default",
-        "signingConfig": "default",
+        "signingConfig": "release",
         "targetSdkVersion": "26.0.0",
         "compatibleSdkVersion": "26.0.0",
         "runtimeOS": "HarmonyOS",

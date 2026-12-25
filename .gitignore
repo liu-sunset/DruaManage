@@ -12,6 +12,7 @@ local.properties
 .ohos/
 
 # HarmonyOS signing material
+.release-signing/
 *.p12
 *.cer
 *.csr
