@@ -10,6 +10,7 @@ import { MedicationReminderService } from '../service/MedicationReminderService'
 
 const DOMAIN = 0x0000;
 const TAG = 'EntryAbility';
+const NOTIFICATION_PERMISSION_VERSION_KEY = 'notificationPermissionVersion';
 
 export default class EntryAbility extends UIAbility {
   private pendingMedicineId: number = -1;
@@ -126,11 +127,17 @@ export default class EntryAbility extends UIAbility {
     AppStorage.setOrCreate<number>('pendingMedicationPlanId', id);
   }
 
-  private requestNotificationAuthorization(): void {
-    notificationManager.requestEnableNotification(this.context).then(() => {
+  private async requestNotificationAuthorization(): Promise<void> {
+    try {
+      await notificationManager.requestEnableNotification(this.context);
       hilog.info(DOMAIN, TAG, 'requestEnableNotification success');
-    }).catch((err: BusinessError) => {
-      hilog.warn(DOMAIN, TAG, 'requestEnableNotification failed, code=%{public}d message=%{public}s', err.code, err.message);
-    });
+    } catch (err) {
+      const error = err as BusinessError;
+      hilog.warn(DOMAIN, TAG, 'requestEnableNotification failed, code=%{public}d message=%{public}s',
+        error.code, error.message);
+    } finally {
+      const version = AppStorage.get<number>(NOTIFICATION_PERMISSION_VERSION_KEY) ?? 0;
+      AppStorage.setOrCreate<number>(NOTIFICATION_PERMISSION_VERSION_KEY, version + 1);
+    }
   }
 }

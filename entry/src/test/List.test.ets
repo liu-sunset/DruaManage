@@ -10,6 +10,7 @@ import appNavigationTest from './AppNavigation.test';
 import responsiveLayoutTest from './ResponsiveLayout.test';
 import titleMaterialPolicyTest from './TitleMaterialPolicy.test';
 import themePaletteTest from './ThemePalette.test';
+import latestReadTest from './LatestRead.test';
 
 export default function testsuite() {
   localUnitTest();
@@ -24,4 +25,5 @@ export default function testsuite() {
   responsiveLayoutTest();
   titleMaterialPolicyTest();
   themePaletteTest();
+  latestReadTest();
 }

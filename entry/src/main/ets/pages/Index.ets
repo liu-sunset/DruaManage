@@ -12,6 +12,7 @@ import { buildReminderPlan } from '../common/ReminderPlan';
 import { MedicineRouteParam, EmptyRouteParam, MedicationRouteParam } from '../common/RouteParams';
 import { formatMedicationTime, localDayKey } from '../common/MedicationRules';
 import { LayoutClass, layoutClassForWidth, pageMarginForWidth, usesWideShell } from '../common/ResponsiveLayout';
+import { LatestRead } from '../common/LatestRead';
 import { EditMedicinePage } from './EditMedicine';
 import { EditMedicationPage } from './EditMedication';
 import { TodayMedicationPage } from './TodayMedication';
@@ -38,8 +39,11 @@ struct Index {
   @StorageLink('medicineDataVersion') @Watch('onMedicineDataChanged') medicineDataVersion: number = 0;
   @StorageLink('pendingMedicationPlanId') @Watch('onPendingMedication') pendingMedicationPlanId: number = -1;
   @StorageLink('medicationDataVersion') @Watch('onMedicationDataChanged') medicationDataVersion: number = 0;
+  @StorageLink('notificationPermissionVersion') @Watch('onNotificationPermissionChanged')
+  notificationPermissionVersion: number = 0;
   pathStack: NavPathStack = new NavPathStack();
   private viewportReady: boolean = false;
+  private notificationRead: LatestRead = new LatestRead();
 
   aboutToAppear(): void {
     this.loadData();
@@ -62,6 +66,10 @@ struct Index {
 
   onMedicationDataChanged(): void {
     this.loadMedicationToday();
+  }
+
+  onNotificationPermissionChanged(): void {
+    this.checkNotification();
   }
 
   onMedicineDataChanged(): void {
@@ -188,11 +196,17 @@ struct Index {
   }
 
   async checkNotification(): Promise<void> {
+    const read = this.notificationRead.begin();
+    let enabled = false;
     try {
-      this.notificationEnabled = await notificationManager.isNotificationEnabled();
+      enabled = await notificationManager.isNotificationEnabled();
     } catch (err) {
-      this.notificationEnabled = false;
+      enabled = false;
     }
+    if (!this.notificationRead.isCurrent(read)) {
+      return;
+    }
+    this.notificationEnabled = enabled;
   }
 
   private sorted(list: Medicine[]): Medicine[] {
