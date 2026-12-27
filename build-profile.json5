@@ -2,23 +2,23 @@
   "app": {
     "signingConfigs": [
       {
-        "name": "release",
+        "name": "default",
         "type": "HarmonyOS",
         "material": {
-          "storeFile": "D:/Harmony/DruaManage/.release-signing/druamanage-release.p12",
-          "storePassword": "000000347699bba40d58e90a169b25cd268e3817ba319ca76ba0409c4659083b3c9aeb59b4e10ddb2eb06ec30a0e41603009ac32f8b062694c279029d0b2afae762d17b7",
-          "keyAlias": "druamanageRelease",
-          "keyPassword": "000000347699bba40d58e90a169b25cd268e3817ba319ca76ba0409c4659083b3c9aeb59b4e10ddb2eb06ec30a0e41603009ac32f8b062694c279029d0b2afae762d17b7",
+          "certpath": "C:\\Users\\liulo\\.ohos\\config\\default_DruaManage_MAZAiJk_UVbtjIXEBsOTCqy95g-ygw9wSITKJstN1zU=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001BB797AC199CD1D52E985887304A69BF2ABC2DC0D99CE16877F41505154A54C9681D6068F91D82D9",
+          "profile": "C:\\Users\\liulo\\.ohos\\config\\DrugManageDebug.p7b",
           "signAlg": "SHA256withECDSA",
-          "profile": "D:/Harmony/DruaManage/.release-signing/DruaManageReleaseProfileRelease.p7b",
-          "certpath": "D:/Harmony/DruaManage/.release-signing/DruaManageRelease.cer"
+          "storeFile": "C:\\Users\\liulo\\.ohos\\config\\default_DruaManage_MAZAiJk_UVbtjIXEBsOTCqy95g-ygw9wSITKJstN1zU=.p12",
+          "storePassword": "0000001BD1E66E670640BCA6CAC41A7A771AC5347C8E092426B8BD039EBE187B624346E51D72E827512421"
         }
       }
     ],
     "products": [
       {
         "name": "default",
-        "signingConfig": "release",
+        "signingConfig": "default",
         "targetSdkVersion": "26.0.0",
         "compatibleSdkVersion": "26.0.0",
         "runtimeOS": "HarmonyOS",
