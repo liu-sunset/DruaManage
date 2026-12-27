@@ -4,6 +4,7 @@ import {
   buildReminderPlan,
   decideFirstReminderAction,
   FirstReminderAction,
+  immediateReminderTargetAt,
   isFirstReminderDue
 } from '../main/ets/common/ReminderPlan';
 import { allocateReminderSlots } from '../main/ets/common/ReminderAllocator';
@@ -57,6 +58,26 @@ export default function reminderPlanTest() {
       expect(plan.first).assertFalse();
       expect(plan.firstImmediate).assertFalse();
       expect(plan.expiry).assertFalse();
+    });
+    it('immediate_target_uses_next_minute_boundary', 0, () => {
+      const nowCases: number[] = [
+        new Date(2026, 11, 27, 12, 7, 10, 250).getTime(),
+        new Date(2026, 11, 27, 12, 7, 56, 500).getTime(),
+        new Date(2026, 11, 27, 12, 7, 0, 0).getTime(),
+        new Date(2026, 11, 27, 23, 59, 58, 900).getTime()
+      ];
+      for (const now of nowCases) {
+        const target = immediateReminderTargetAt(now);
+        const targetDate = new Date(target);
+        expect(targetDate.getSeconds()).assertEqual(0);
+        expect(targetDate.getMilliseconds()).assertEqual(0);
+        expect(target > now).assertTrue();
+        expect(target - now <= 60 * 1000).assertTrue();
+      }
+      expect(immediateReminderTargetAt(new Date(2026, 11, 27, 12, 7, 10, 250).getTime()))
+        .assertEqual(new Date(2026, 11, 27, 12, 8, 0, 0).getTime());
+      expect(immediateReminderTargetAt(new Date(2026, 11, 27, 23, 59, 58, 900).getTime()))
+        .assertEqual(new Date(2026, 11, 28, 0, 0, 0, 0).getTime());
     });
     it('plan_first_already_reminded_keeps_expiry_only', 0, () => {
       const today = epochDayFromYmd(2026, 12, 22);

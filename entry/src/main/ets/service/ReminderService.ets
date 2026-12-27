@@ -10,6 +10,7 @@ import {
   buildReminderPlan,
   decideFirstReminderAction,
   FirstReminderAction,
+  immediateReminderTargetAt,
   isFirstReminderDue
 } from '../common/ReminderPlan';
 import { allocateReminderSlots, ReminderSlot } from '../common/ReminderAllocator';
@@ -24,7 +25,6 @@ const ABILITY_NAME = 'EntryAbility';
 const MAX_REMINDERS = 30;
 const QUOTA_EXCEEDED = 1700002;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-const IMMEDIATE_DELAY_MS = 5000;
 
 class PublishResult {
   reminderId: number = 0;
@@ -71,9 +71,7 @@ export class ReminderService {
   }
 
   private static immediateTargetAt(now: number): number {
-    const target = new Date(now + IMMEDIATE_DELAY_MS);
-    target.setMilliseconds(0);
-    return target.getTime();
+    return immediateReminderTargetAt(now);
   }
 
   private static dateTimeFor(targetAt: number): reminderAgentManager.LocalDateTime {

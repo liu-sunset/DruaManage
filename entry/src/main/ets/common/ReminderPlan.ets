@@ -2,6 +2,17 @@ import { ReminderPlan } from '../model/Medicine';
 import { ReminderSettings } from '../model/ReminderSettings';
 
 const EXPIRY_DUPLICATE_GUARD_MINUTES = 5;
+const IMMEDIATE_DELAY_MS = 5000;
+const MS_PER_MINUTE = 60 * 1000;
+
+export function immediateReminderTargetAt(now: number): number {
+  const target = new Date(now + IMMEDIATE_DELAY_MS);
+  target.setSeconds(0, 0);
+  if (target.getTime() <= now) {
+    target.setMinutes(target.getMinutes() + 1);
+  }
+  return target.getTime();
+}
 
 export enum FirstReminderAction {
   NONE = 0,
