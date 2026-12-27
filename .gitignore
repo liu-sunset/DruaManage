@@ -33,6 +33,18 @@ build/
 .clang-format/
 .clang-tidy/
 
+# Local tooling and verification artifacts
+.dsh/
+.dsh-verify/
+.dsh-acl-recovery/
+.mnemon/
+
+# Build packages
+*.hap
+*.app
+*.har
+*.hsp
+
 # Logs and temporary files
 *.log
 *.tmp
