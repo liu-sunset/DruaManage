@@ -13,12 +13,38 @@
           "profile": "D:/Harmony/DruaManage/.release-signing/DruaManageReleaseProfileRelease.p7b",
           "certpath": "D:/Harmony/DruaManage/.release-signing/DruaManageRelease.cer"
         }
+      },
+      {
+        "name": "debug",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\liulo\\.ohos\\config\\default_DruaManage_MAZAiJk_UVbtjIXEBsOTCqy95g-ygw9wSITKJstN1zU=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001BB797AC199CD1D52E985887304A69BF2ABC2DC0D99CE16877F41505154A54C9681D6068F91D82D9",
+          "profile": "C:\\Users\\liulo\\.ohos\\config\\DrugManageDebug.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\liulo\\.ohos\\config\\default_DruaManage_MAZAiJk_UVbtjIXEBsOTCqy95g-ygw9wSITKJstN1zU=.p12",
+          "storePassword": "0000001BD1E66E670640BCA6CAC41A7A771AC5347C8E092426B8BD039EBE187B624346E51D72E827512421"
+        }
       }
     ],
     "products": [
       {
         "name": "default",
         "signingConfig": "release",
+        "targetSdkVersion": "26.0.0",
+        "compatibleSdkVersion": "26.0.0",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      },
+      {
+        "name": "debug",
+        "signingConfig": "debug",
         "targetSdkVersion": "26.0.0",
         "compatibleSdkVersion": "26.0.0",
         "runtimeOS": "HarmonyOS",
@@ -47,7 +73,8 @@
         {
           "name": "default",
           "applyToProducts": [
-            "default"
+            "default",
+            "debug"
           ]
         }
       ]
