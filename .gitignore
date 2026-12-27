@@ -28,6 +28,7 @@ build/
 .preview/
 .cxx/
 .test/
+test/
 .appanalyzer/
 .clangd/
 .clang-format/
