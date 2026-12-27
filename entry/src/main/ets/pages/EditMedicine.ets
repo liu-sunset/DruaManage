@@ -231,6 +231,7 @@ export struct EditMedicinePage {
         m.reminderT7 = this.original.reminderT7;
         m.reminderT0 = this.original.reminderT0;
         m.firstReminded = this.original.firstReminded;
+        m.firstDueAt = this.original.firstDueAt;
         m.createdAt = this.original.createdAt;
       }
 

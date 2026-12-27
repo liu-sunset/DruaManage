@@ -1,6 +1,11 @@
 import { describe, it, expect } from '@ohos/hypium';
 import { epochDayFromYmd } from '../main/ets/common/DateUtils';
-import { buildReminderPlan, isFirstReminderDue } from '../main/ets/common/ReminderPlan';
+import {
+  buildReminderPlan,
+  decideFirstReminderAction,
+  FirstReminderAction,
+  isFirstReminderDue
+} from '../main/ets/common/ReminderPlan';
 import { allocateReminderSlots } from '../main/ets/common/ReminderAllocator';
 import { Medicine } from '../main/ets/model/Medicine';
 import { ReminderSettings, normalizeReminderSettings } from '../main/ets/model/ReminderSettings';
@@ -73,13 +78,14 @@ export default function reminderPlanTest() {
       expect(isFirstReminderDue(expiry, today, defaults(), 9 * 60)).assertTrue();
       expect(isFirstReminderDue(expiry, today + 1, defaults(), 0)).assertTrue();
     });
-    it('allocate_excludes_immediate_first_reminder', 0, () => {
+    it('allocate_includes_immediate_first_reminder', 0, () => {
       const today = epochDayFromYmd(2026, 12, 22);
       const urgent = makeMedicine(1, epochDayFromYmd(2026, 12, 25));
       const slots = allocateReminderSlots([urgent], today, defaults(), 8 * 60, 30);
-      expect(slots.length).assertEqual(1);
+      expect(slots.length).assertEqual(2);
       expect(slots[0].medicineId).assertEqual(1);
-      expect(slots[0].isFirst).assertFalse();
+      expect(slots[0].isFirst).assertTrue();
+      expect(slots[1].isFirst).assertFalse();
     });
     it('allocate_caps_agent_reminders_at_30', 0, () => {
       const today = epochDayFromYmd(2026, 12, 22);
@@ -105,6 +111,120 @@ export default function reminderPlanTest() {
       expect(slots[2].medicineId).assertEqual(1);
       expect(slots[2].isFirst).assertFalse();
     });
+    it('first_pending_before_due_is_kept', 0, () => {
+      expect(decideFirstReminderAction({
+        firstReminded: false,
+        reminderId: 11,
+        dueAt: 5000,
+        systemValid: true,
+        systemDueAt: 5000,
+        now: 4999,
+        legacyDuePassed: false,
+        planFirst: true
+      })).assertEqual(FirstReminderAction.KEEP);
+    });
+    it('first_agent_triggered_while_valid_retires_without_republish', 0, () => {
+      expect(decideFirstReminderAction({
+        firstReminded: false,
+        reminderId: 11,
+        dueAt: 5000,
+        systemValid: true,
+        systemDueAt: 5000,
+        now: 5000,
+        legacyDuePassed: false,
+        planFirst: true
+      })).assertEqual(FirstReminderAction.DELIVERED);
+    });
+    it('first_missing_after_due_was_dismissed_and_is_not_resent', 0, () => {
+      expect(decideFirstReminderAction({
+        firstReminded: false,
+        reminderId: 11,
+        dueAt: 5000,
+        systemValid: false,
+        systemDueAt: 0,
+        now: 6000,
+        legacyDuePassed: true,
+        planFirst: true
+      })).assertEqual(FirstReminderAction.DELIVERED);
+    });
+    it('first_missing_before_due_is_scheduled_again', 0, () => {
+      expect(decideFirstReminderAction({
+        firstReminded: false,
+        reminderId: 11,
+        dueAt: 5000,
+        systemValid: false,
+        systemDueAt: 0,
+        now: 4999,
+        legacyDuePassed: false,
+        planFirst: true
+      })).assertEqual(FirstReminderAction.SCHEDULE);
+    });
+    it('first_not_yet_scheduled_in_window_is_scheduled', 0, () => {
+      expect(decideFirstReminderAction({
+        firstReminded: false,
+        reminderId: 0,
+        dueAt: 0,
+        systemValid: false,
+        systemDueAt: 0,
+        now: 5000,
+        legacyDuePassed: true,
+        planFirst: true
+      })).assertEqual(FirstReminderAction.SCHEDULE);
+    });
+    it('first_already_reminded_only_cleans_tracked_reminder', 0, () => {
+      expect(decideFirstReminderAction({
+        firstReminded: true,
+        reminderId: 11,
+        dueAt: 5000,
+        systemValid: true,
+        systemDueAt: 5000,
+        now: 6000,
+        legacyDuePassed: true,
+        planFirst: false
+      })).assertEqual(FirstReminderAction.CLEAR);
+      expect(decideFirstReminderAction({
+        firstReminded: true,
+        reminderId: 0,
+        dueAt: 0,
+        systemValid: false,
+        systemDueAt: 0,
+        now: 6000,
+        legacyDuePassed: true,
+        planFirst: false
+      })).assertEqual(FirstReminderAction.NONE);
+    });
+    it('legacy_first_uses_system_target_or_old_deadline', 0, () => {
+      expect(decideFirstReminderAction({
+        firstReminded: false,
+        reminderId: 11,
+        dueAt: 0,
+        systemValid: true,
+        systemDueAt: 5000,
+        now: 6000,
+        legacyDuePassed: false,
+        planFirst: true
+      })).assertEqual(FirstReminderAction.DELIVERED);
+      expect(decideFirstReminderAction({
+        firstReminded: false,
+        reminderId: 11,
+        dueAt: 0,
+        systemValid: true,
+        systemDueAt: 5000,
+        now: 4999,
+        legacyDuePassed: false,
+        planFirst: true
+      })).assertEqual(FirstReminderAction.KEEP);
+      expect(decideFirstReminderAction({
+        firstReminded: false,
+        reminderId: 11,
+        dueAt: 0,
+        systemValid: false,
+        systemDueAt: 0,
+        now: 6000,
+        legacyDuePassed: true,
+        planFirst: true
+      })).assertEqual(FirstReminderAction.DELIVERED);
+    });
     it('normalize_settings_clamps_bounds', 0, () => {
       const low = normalizeReminderSettings(0, -1, 99);
       expect(low.advanceDays).assertEqual(1);
@@ -121,4 +241,3 @@ export default function reminderPlanTest() {
     });
   });
 }
-

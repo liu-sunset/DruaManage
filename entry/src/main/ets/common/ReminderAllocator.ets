@@ -19,7 +19,7 @@ export function allocateReminderSlots(medicines: Medicine[], today: number, sett
   const slots: ReminderSlot[] = [];
   for (const m of medicines) {
     const plan = buildReminderPlan(m.expiryDay, today, settings, nowMinutes, m.firstReminded);
-    if (plan.first && !plan.firstImmediate) {
+    if (plan.first) {
       slots.push(new ReminderSlot(m.id, true, m.expiryDay - settings.advanceDays));
     }
     if (plan.expiry) {

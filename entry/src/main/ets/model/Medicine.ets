@@ -21,6 +21,7 @@ export class Medicine {
   reminderT7: number = 0;
   reminderT0: number = 0;
   firstReminded: boolean = false;
+  firstDueAt: number = 0;
   createdAt: number = 0;
   updatedAt: number = 0;
 }
