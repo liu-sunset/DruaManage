@@ -17,6 +17,7 @@ import { allocateReminderSlots, ReminderSlot } from '../common/ReminderAllocator
 import { diffDays, minutesOfDay, todayEpochDay } from '../common/DateUtils';
 import { isExpiryNotificationId } from '../common/ReminderOwnership';
 import { ReminderMutationLock } from '../common/ReminderMutationLock';
+import { buildExpiryReminderText } from '../common/ExpiryReminderText';
 
 const DOMAIN = 0x0000;
 const TAG = 'ReminderService';
@@ -93,7 +94,7 @@ export class ReminderService {
       dateTime: ReminderService.dateTimeFor(targetAt),
       title: title,
       content: content,
-      expiredContent: title,
+      expiredContent: content,
       wantAgent: {
         pkgName: BUNDLE_NAME,
         abilityName: ABILITY_NAME,
@@ -108,21 +109,15 @@ export class ReminderService {
     settings: ReminderSettings): reminderAgentManager.ReminderRequestCalendar {
     const targetAt = isFirst ? ReminderService.targetAtForFirst(m, settings) :
       ReminderService.targetAtForExpiry(m, settings);
-    const title = isFirst ? '药品即将过期' : '药品今天到期';
-    const content = isFirst ?
-      `${m.name} 还有 ${settings.advanceDays} 天到期，请及时购买新药` :
-      `${m.name} 今天到期，请检查是否已购新药`;
-    return ReminderService.buildRequest(m, isFirst, targetAt, title, content);
+    const text = buildExpiryReminderText(m.name, isFirst ? settings.advanceDays : 0);
+    return ReminderService.buildRequest(m, isFirst, targetAt, text.title, text.content);
   }
 
   private static buildImmediateRequest(m: Medicine,
     settings: ReminderSettings, now: number): reminderAgentManager.ReminderRequestCalendar {
     const diff = diffDays(m.expiryDay);
-    const title = diff <= 0 ? '药品今天到期' : '药品即将过期';
-    const content = diff <= 0 ?
-      `${m.name} 今天到期，请检查是否已购新药` :
-      `${m.name} 还有 ${diff} 天到期，请及时购买新药`;
-    return ReminderService.buildRequest(m, true, ReminderService.immediateTargetAt(now), title, content);
+    const text = buildExpiryReminderText(m.name, diff);
+    return ReminderService.buildRequest(m, true, ReminderService.immediateTargetAt(now), text.title, text.content);
   }
 
   private static async tryPublish(req: reminderAgentManager.ReminderRequestCalendar): Promise<PublishResult> {

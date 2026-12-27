@@ -11,6 +11,7 @@ import responsiveLayoutTest from './ResponsiveLayout.test';
 import titleMaterialPolicyTest from './TitleMaterialPolicy.test';
 import themePaletteTest from './ThemePalette.test';
 import latestReadTest from './LatestRead.test';
+import expiryReminderTextTest from './ExpiryReminderText.test';
 
 export default function testsuite() {
   localUnitTest();
@@ -26,4 +27,5 @@ export default function testsuite() {
   titleMaterialPolicyTest();
   themePaletteTest();
   latestReadTest();
+  expiryReminderTextTest();
 }
