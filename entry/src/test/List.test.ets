@@ -12,6 +12,7 @@ import titleMaterialPolicyTest from './TitleMaterialPolicy.test';
 import themePaletteTest from './ThemePalette.test';
 import latestReadTest from './LatestRead.test';
 import expiryReminderTextTest from './ExpiryReminderText.test';
+import privacyConsentTest from './PrivacyConsent.test';
 
 export default function testsuite() {
   localUnitTest();
@@ -28,4 +29,5 @@ export default function testsuite() {
   themePaletteTest();
   latestReadTest();
   expiryReminderTextTest();
+  privacyConsentTest();
 }
