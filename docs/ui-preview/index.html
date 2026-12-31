@@ -2,11 +2,9 @@
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>药期提醒 · 平板设计试用</title>
 <link rel="stylesheet" href="style.css">
-<header><small>药期提醒　 /　概念预览</small><nav id="ideas">
-<button onclick="choose(0)">01　纸上日记</button><button onclick="choose(1)">02　晨昏时钟</button><button onclick="choose(2)">03　药房一角</button>
-</nav><button id="theme" onclick="toggleTheme()">深色模式</button></header>
+<header><small>药期提醒　 /　交互预览　·　模拟数据</small><nav><button onclick="resetDemo()">重置演示</button><button id="theme" onclick="toggleTheme()">深色模式</button></nav></header>
 <main id="app"></main>
-<dialog id="detail"><form method="dialog"><button class="close" aria-label="关闭">×</button><section id="info"></section></form></dialog>
+<dialog id="detail"></dialog><output id="toast" role="status"></output>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
 <defs>
 <filter id="pen" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence baseFrequency=".06" numOctaves="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.7"/></filter>
@@ -38,4 +36,4 @@
 <g transform="translate(111 -12) rotate(-26)"><rect x="-19" y="-8" width="38" height="16" rx="8" fill="var(--paper)"/><path fill="var(--ink)" d="M0-8h11a8 8 0 0 1 0 16H0Z"/></g>
 <path d="M122-138l4-12 4 12 11 4-11 4-4 12-4-12-11-4ZM-111-91h14m-7-7v14"/>
 </g></defs></svg>
-<script src="app.js"></script></html>
+<script src="forms.js"></script><script src="app.js"></script></html>
