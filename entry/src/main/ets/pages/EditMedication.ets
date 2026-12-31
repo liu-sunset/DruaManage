@@ -1,3 +1,4 @@
+import { InkHeader } from '../components/InkHeader';
 import { INK, showNote } from '../theme/Ink';
 import { MedicationPlan, MedicationPlanItem } from '../model/Medication';
 import { MedicationService } from '../service/MedicationService';
@@ -167,12 +168,7 @@ export struct EditMedicationPage {
 
   @Builder
   inkTitle() {
-    Text(this.planId > 0 ? '编辑用药计划' : '新增用药计划')
-      .fontFamily(INK)
-      .fontSize(29)
-      .height(56)
-      .padding({ left: 10 })
-      .fontColor($r('app.color.brand_ink'))
+    InkHeader({ label: this.planId > 0 ? '编辑用药计划' : '新增用药计划', pathStack: this.pathStack })
   }
 
   build() {
@@ -411,6 +407,8 @@ export struct EditMedicationPage {
       .height('100%')
       .backgroundColor($r('app.color.canvas'))
     }
+    .hideBackButton(true)
+    .systemTransition(NavigationSystemTransitionType.SLIDE_RIGHT)
     .title(this.inkTitle, this.titleOptions)
     .backgroundColor($r('app.color.canvas'))
     .onAreaChange((_oldValue: Area, newValue: Area) => {

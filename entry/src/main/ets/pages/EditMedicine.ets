@@ -1,3 +1,4 @@
+import { InkHeader } from '../components/InkHeader';
 import { INK, packageArt, showNote } from '../theme/Ink';
 import { Medicine } from '../model/Medicine';
 import { MedicineService } from '../service/MedicineService';
@@ -370,12 +371,7 @@ export struct EditMedicinePage {
 
   @Builder
   inkTitle() {
-    Text(this.titleText)
-      .fontFamily(INK)
-      .fontSize(29)
-      .height(56)
-      .padding({ left: 10 })
-      .fontColor($r('app.color.brand_ink'))
+    InkHeader({ label: this.titleText, pathStack: this.pathStack })
   }
 
   build() {
@@ -469,6 +465,8 @@ export struct EditMedicinePage {
       .height('100%')
       .backgroundColor($r('app.color.canvas'))
     }
+    .hideBackButton(true)
+    .systemTransition(NavigationSystemTransitionType.SLIDE_RIGHT)
     .title(this.inkTitle, this.titleOptions)
     .backgroundColor($r('app.color.canvas'))
     .onShown(() => {

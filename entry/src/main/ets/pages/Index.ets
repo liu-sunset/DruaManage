@@ -1,3 +1,6 @@
+import { atRoot, journalButtonWidth } from '../common/AppNavigation';
+import { InkHeader } from '../components/InkHeader';
+import { createImmersiveTitleOptions } from '../common/TitleMaterial';
 import { notificationManager } from '@kit.NotificationKit';
 import { Medicine, MedicineStatus } from '../model/Medicine';
 import { MedicineService } from '../service/MedicineService';
@@ -110,9 +113,9 @@ struct Index {
     if (!this.viewportReady) {
       return;
     }
-    this.pathStack.clear(false);
-    this.destination = name === 'Settings' ? 3 : (name === 'EditMedicine' ? 2 : 1);
-    this.pathStack.pushPathByName(name, param, false);
+    this.destination = name === 'Settings' ? 3 : (name === 'EditMedicine' || name === 'Cabinet' ? 2 : 1);
+    // Replace the entire branch in one animated navigation operation.
+    this.pathStack.setPathStack([new NavPathInfo(name, param)], true);
   }
 
   private consumePendingMedicine(): void {
@@ -155,7 +158,11 @@ struct Index {
   }
 
   private openEdit(id: number): void {
-    this.openRoot('EditMedicine', new MedicineRouteParam(id));
+    if (this.pathStack.getAllPathName()[0] === 'Cabinet') {
+      this.pathStack.pushPathByName('EditMedicine', new MedicineRouteParam(id), true);
+    } else {
+      this.openRoot('EditMedicine', new MedicineRouteParam(id));
+    }
   }
 
   private openSettings(): void {
@@ -167,6 +174,10 @@ struct Index {
     const done = await MedicineService.list(true);
     this.applyUnhandled(active);
     this.handled = this.sorted(done);
+    if (this.pathStack.getAllPathName().pop() === 'MedicineDetail' &&
+      !active.concat(done).some((item: Medicine) => item.id === this.detailId)) {
+      this.pathStack.pop(true);
+    }
     ReminderService.reconcile().then(() => {
       return MedicineService.list(false);
     }).then((list: Medicine[]) => {
@@ -255,12 +266,50 @@ struct Index {
     } else if (name === 'TodayMedication') {
       TodayMedicationPage({ pathStack: this.pathStack, focusPlanId: this.focusMedicationPlanId })
     } else if (name === 'Settings') {
-      SettingsPage()
+      SettingsPage({ pathStack: this.pathStack })
+    } else if (name === 'Cabinet') {
+      NavDestination() {
+        this.cabinet()
+      }
+      .hideBackButton(true)
+      .systemTransition(NavigationSystemTransitionType.FADE)
+      .title(this.cabinetTitle, this.titleOptions)
+      .backgroundColor($r('app.color.canvas'))
+    } else if (name === 'MedicineDetail') {
+      NavDestination() {
+        Scroll() {
+          Column() {
+            ForEach(this.unhandled.concat(this.handled).filter((m: Medicine) => m.id === this.detailId),
+              (m: Medicine) => {
+                this.medicineDetails(m)
+              }, (m: Medicine) => JSON.stringify(m))
+          }.width('100%')
+        }.width('100%').height('100%')
+      }
+      .hideBackButton(true)
+      .systemTransition(NavigationSystemTransitionType.SLIDE_RIGHT)
+      .title(this.detailTitle, this.titleOptions)
+      .backgroundColor($r('app.color.canvas'))
     }
   }
 
   @StorageLink('inkNote') note: ResourceStr = '';
-  @State root: number = 0;
+  private readonly titleOptions: NavigationTitleOptions = createImmersiveTitleOptions($r('app.color.canvas'));
+
+  @Builder
+  cabinetTitle() {
+    Row() {
+      InkHeader({ label: '我的药箱', pathStack: this.pathStack })
+      Blank()
+      this.action('新增药品', () => { this.openEdit(0); })
+    }.width('100%').padding({ right: 20 })
+  }
+
+  @Builder
+  detailTitle() {
+    InkHeader({ label: '药品详情', pathStack: this.pathStack })
+  }
+
   @State destination: number = 0;
   @State collapsed: boolean = false;
   @State selectedPlan: number = 0;
@@ -273,19 +322,24 @@ struct Index {
   private readonly filters: string[] = ['全部', '即将过期', '已过期', '正常', '已处理'];
 
   private navigate(index: number): void {
+    const paths = this.pathStack.getAllPathName();
+    if (atRoot(index, paths)) {
+      return;
+    }
     this.skipId = -1;
-    this.detailId = -1;
     if (index === 1) {
       this.openMedicationToday(0);
+    } else if (index === 2) {
+      if (paths[0] === 'Cabinet') {
+        this.pathStack.popToIndex(0, true);
+      } else {
+        this.openRoot('Cabinet', new EmptyRouteParam());
+      }
+      this.loadData();
     } else if (index === 3) {
       this.openSettings();
     } else {
-      this.pathStack.clear(false);
-      this.root = index;
-      this.destination = index;
-      if (index === 2) {
-        this.loadData();
-      }
+      this.pathStack.clear(true);
     }
   }
 
@@ -330,6 +384,10 @@ struct Index {
     }
   }
 
+  private sidebarWidth(): number {
+    return this.expanded() ? Math.min(this.viewportWidth * 0.4, 540) : 68;
+  }
+
   @Builder
   navButtons() {
     ForEach(this.labels, (label: string, i: number) => {
@@ -342,7 +400,8 @@ struct Index {
         Row().width(28).height(2).borderRadius(2)
           .backgroundColor(i === this.destination ? $r('app.color.brand_ink') : Color.Transparent)
       }
-      .width(58).height(70).justifyContent(FlexAlign.Center)
+      .width(this.expanded() ? journalButtonWidth(this.sidebarWidth()) : 68)
+      .height(64).justifyContent(FlexAlign.Center)
       .accessibilityText(label)
       .onClick(() => { this.navigate(i); })
     }, (label: string) => label)
@@ -385,7 +444,8 @@ struct Index {
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
       this.journalContent()
     }
-    .height('100%').width(this.expanded() ? Math.min(this.viewportWidth * 0.4, 540) : 68)
+    .height('100%').width(this.sidebarWidth())
+    .animation({ duration: 260, curve: Curve.EaseInOut })
   }
 
   @Builder
@@ -414,10 +474,12 @@ struct Index {
         Blank()
         Row() {
           this.navButtons()
-        }.width('86%').justifyContent(FlexAlign.SpaceBetween)
+        }.width('100%').justifyContent(FlexAlign.Center)
       } else {
         if (this.destination === 0 && this.viewportWidth >= 720) {
           this.foldButton()
+        } else {
+          Row().height(48)
         }
         Blank()
         this.navButtons()
@@ -426,7 +488,7 @@ struct Index {
       }
     }
     .height('100%').width('100%')
-    .padding({ top: 16, bottom: 22 })
+    .padding({ top: 14, bottom: 14 })
   }
 
   @Builder
@@ -448,6 +510,9 @@ struct Index {
         .fontSize(26).fontColor($r('app.color.text_primary')).textAlign(TextAlign.Center)
       Row() {
         if (item.status === MedicationCheckStatus.PENDING) {
+          if (this.skipId !== item.id) {
+            Row().width(48)
+          }
           this.action('完成打卡', () => { this.checkIn(item, MedicationCheckStatus.TAKEN); })
           if (this.skipId === item.id) {
             this.action('今日跳过', () => { this.checkIn(item, MedicationCheckStatus.SKIPPED); }, false)
@@ -563,7 +628,9 @@ struct Index {
         await ReminderService.cancelFor(m);
       }
       await MedicineService.setHandled(m.id, !m.handled);
-      this.detailId = -1;
+      if (this.detailId === m.id && this.pathStack.getAllPathName().pop() === 'MedicineDetail') {
+        this.pathStack.pop(true);
+      }
       await this.loadData();
       showNote('状态已更新');
     } catch (err) {
@@ -593,13 +660,15 @@ struct Index {
       }
     }
     .width('100%').padding(10)
-    .onClick(() => { this.detailId = m.id; })
+    .onClick(() => {
+      this.detailId = m.id;
+      this.pathStack.pushPathByName('MedicineDetail', new MedicineRouteParam(m.id), true);
+    })
   }
 
   @Builder
   medicineDetails(m: Medicine) {
     Column({ space: 16 }) {
-      this.action('返回药箱', () => { this.detailId = -1; }, false)
       Image(packageArt(m.packageType)).width(180).height(170).objectFit(ImageFit.Contain)
       Text(m.name)
         .fontFamily(INK)
@@ -619,40 +688,27 @@ struct Index {
   cabinet() {
     Scroll() {
       Column({ space: 18 }) {
-        if (this.detailId > 0 && this.visibleMedicines().some((m: Medicine) => m.id === this.detailId)) {
-          ForEach(this.visibleMedicines().filter((m: Medicine) => m.id === this.detailId), (m: Medicine) => {
-            this.medicineDetails(m)
-          }, (m: Medicine) => JSON.stringify(m))
-        } else {
-          Row() {
-            Text('我的药箱')
+        Flex({ wrap: FlexWrap.Wrap }) {
+          ForEach(this.filters, (name: string, i: number) => {
+            Button(name)
               .fontFamily(INK)
-              .fontSize(40).fontColor($r('app.color.brand_ink'))
-            Blank()
-            this.action('新增药品', () => { this.openEdit(0); })
-          }.width('100%')
-          Flex({ wrap: FlexWrap.Wrap }) {
-            ForEach(this.filters, (name: string, i: number) => {
-              Button(name)
-                .fontFamily(INK)
-                .fontSize(18).fontColor($r('app.color.brand_ink')).height(46)
-                .backgroundColor(i === this.activeTab ? $r('app.color.brand_subtle') : Color.Transparent)
-                .onClick(() => { this.activeTab = i; })
-            }, (label: string) => label)
-          }
-          if (this.visibleMedicines().length === 0) {
-            Image($r('app.media.ink_scene')).width('50%').height(210).objectFit(ImageFit.Contain)
-            Text('这里暂无药品')
-              .fontFamily(INK)
-              .fontSize(24).fontColor($r('app.color.text_secondary'))
-          }
-          Flex({ wrap: FlexWrap.Wrap }) {
-            ForEach(this.visibleMedicines(), (m: Medicine) => {
-              Column() {
-                this.medicineCard(m)
-              }.width(this.viewportWidth >= 900 ? '33.33%' : (this.viewportWidth >= 630 ? '50%' : '100%'))
-            }, (m: Medicine) => JSON.stringify(m) + ReminderSettingsService.get().advanceDays)
-          }
+              .fontSize(18).fontColor($r('app.color.brand_ink')).height(46)
+              .backgroundColor(i === this.activeTab ? $r('app.color.brand_subtle') : Color.Transparent)
+              .onClick(() => { this.activeTab = i; })
+          }, (label: string) => label)
+        }
+        if (this.visibleMedicines().length === 0) {
+          Image($r('app.media.ink_scene')).width('50%').height(210).objectFit(ImageFit.Contain)
+          Text('这里暂无药品')
+            .fontFamily(INK)
+            .fontSize(24).fontColor($r('app.color.text_secondary'))
+        }
+        Flex({ wrap: FlexWrap.Wrap }) {
+          ForEach(this.visibleMedicines(), (m: Medicine) => {
+            Column() {
+              this.medicineCard(m)
+            }.width(this.viewportWidth >= 900 ? '33.33%' : (this.viewportWidth >= 630 ? '50%' : '100%'))
+          }, (m: Medicine) => JSON.stringify(m) + ReminderSettingsService.get().advanceDays)
         }
       }.width('100%').padding(this.viewportWidth > 800 ? 44 : 18)
     }.width('100%').height('100%').align(Alignment.Top)
@@ -663,18 +719,14 @@ struct Index {
       Row() {
         this.sidebar()
         Navigation(this.pathStack) {
-          if (this.root === 2) {
-            this.cabinet()
-          } else {
-            this.todayPage()
-          }
+          this.todayPage()
         }
         .mode(NavigationMode.Stack)
         .hideTitleBar(true)
         .navDestination(this.PageMap)
         .onNavBarStateChange((shown: boolean) => {
           if (shown && this.pathStack.size() === 0) {
-            this.destination = this.root;
+            this.destination = 0;
           }
         })
         .layoutWeight(1)

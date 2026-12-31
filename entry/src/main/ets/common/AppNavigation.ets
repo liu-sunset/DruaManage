@@ -1,18 +1,13 @@
-/**
- * The navigation operations needed by entries on the home pane.
- * Keeping this small also lets local unit tests exercise destination switches.
- */
-export interface RootNavigationStack {
-  clear(animated?: boolean): void;
-
-  pushPathByName(name: string, param: Object): void;
+/** A tab is active only if its root is visible, never when an editor covers it. */
+export function atRoot(index: number, paths: string[]): boolean {
+  if (index === 0) {
+    return paths.length === 0;
+  }
+  const names: string[] = ['', 'TodayMedication', 'Cabinet', 'Settings'];
+  return paths.length === 1 && paths[0] === names[index];
 }
 
-/**
- * A home-pane entry is a root destination, not a child of whichever page happens to be open.
- * Drop every old destination so reopening a page can never reuse a buried, invisible instance.
- */
-export function openRootDestination(stack: RootNavigationStack, name: string, param: Object): void {
-  stack.clear(false);
-  stack.pushPathByName(name, param);
+/** Leave equal gutters around four touch targets and limit their spacing on wide tablets. */
+export function journalButtonWidth(panelWidth: number): number {
+  return Math.min(84, Math.max(52, (panelWidth - 32) / 4));
 }

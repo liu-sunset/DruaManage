@@ -1,3 +1,4 @@
+import { InkHeader } from '../components/InkHeader';
 import { common } from '@kit.AbilityKit';
 import { INK, showNote } from '../theme/Ink';
 import { notificationManager } from '@kit.NotificationKit';
@@ -14,6 +15,7 @@ import { LayoutSize, Radius, Space, TypeLine, TypeSize } from '../theme/Theme';
 
 @Component
 export struct SettingsPage {
+  pathStack: NavPathStack = new NavPathStack();
   @State notifyEnabled: boolean = false;
   @State advanceDays: number = 7;
   @State reminderHour: number = 9;
@@ -289,12 +291,7 @@ export struct SettingsPage {
 
   @Builder
   inkTitle() {
-    Text('设置')
-      .fontFamily(INK)
-      .fontSize(29)
-      .height(56)
-      .padding({ left: 10 })
-      .fontColor($r('app.color.brand_ink'))
+    InkHeader({ label: '设置', pathStack: this.pathStack })
   }
 
   build() {
@@ -325,6 +322,8 @@ export struct SettingsPage {
       .align(Alignment.Top)
       .backgroundColor($r('app.color.canvas'))
     }
+    .hideBackButton(true)
+    .systemTransition(NavigationSystemTransitionType.FADE)
     .title(this.inkTitle, this.titleOptions)
     .backgroundColor($r('app.color.canvas'))
     .onShown(() => {

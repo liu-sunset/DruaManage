@@ -1,3 +1,4 @@
+import { InkHeader } from '../components/InkHeader';
 import { common } from '@kit.AbilityKit';
 import { INK, showNote } from '../theme/Ink';
 import { notificationManager } from '@kit.NotificationKit';
@@ -385,12 +386,7 @@ export struct TodayMedicationPage {
 
   @Builder
   inkTitle() {
-    Text('每日计划')
-      .fontFamily(INK)
-      .fontSize(29)
-      .height(56)
-      .padding({ left: 10 })
-      .fontColor($r('app.color.brand_ink'))
+    InkHeader({ label: '每日计划', pathStack: this.pathStack })
   }
 
   build() {
@@ -481,6 +477,8 @@ export struct TodayMedicationPage {
       .justifyContent(FlexAlign.Center)
       .backgroundColor($r('app.color.canvas'))
     }
+    .hideBackButton(true)
+    .systemTransition(NavigationSystemTransitionType.FADE)
     .title(this.inkTitle, this.titleOptions)
     .backgroundColor($r('app.color.canvas'))
     .onAreaChange((_oldValue: Area, newValue: Area) => {

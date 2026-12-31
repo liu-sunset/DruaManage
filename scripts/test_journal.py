@@ -27,6 +27,22 @@ class JournalTest(unittest.TestCase):
             self.assertEqual(len(re.findall(r"^ +(?:DatePicker|TimePicker)\(", source, re.M)) * 3,
                              source.count("font: { family: INK }"), file.name)
 
+    def test_hand_drawn_back_and_animated_routes(self):
+        pages = MAIN / "ets/pages"
+        header = (MAIN / "ets/components/InkHeader.ets").read_text(encoding="utf8")
+        self.assertIn("app.media.ink_back", header)
+        self.assertIn("this.pathStack.pop(true)", header)
+        for page in pages.glob("*.ets"):
+            code = page.read_text(encoding="utf8")
+            count = code.count("NavDestination()")
+            self.assertGreater(count, 0, page.name)
+            for token in ("InkHeader({", ".hideBackButton(true)", ".systemTransition("):
+                self.assertEqual(count, code.count(token), page.name)
+        home = (pages / "Index.ets").read_text(encoding="utf8")
+        self.assertIn("this.openRoot('Cabinet'", home)
+        self.assertIn("this.pathStack.setPathStack([new NavPathInfo(name, param)], true)", home)
+        self.assertIn("this.pathStack.clear(true)", home)
+
     def test_clock_and_loading_states_are_reactive(self):
         source = (MAIN / "ets/pages/Index.ets").read_text(encoding="utf8")
         self.assertIn("Text(formatMedicationTime(this.displayedMinutes()))", source)
