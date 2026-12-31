@@ -1,4 +1,4 @@
-import { promptAction } from '@kit.ArkUI';
+import { INK, packageArt, showNote } from '../theme/Ink';
 import { Medicine } from '../model/Medicine';
 import { MedicineService } from '../service/MedicineService';
 import { ReminderService } from '../service/ReminderService';
@@ -14,6 +14,7 @@ import { LayoutSize, Radius, Space, TypeLine, TypeSize } from '../theme/Theme';
 export struct EditMedicinePage {
   pathStack: NavPathStack = new NavPathStack();
   @State medicineId: number = 0;
+  @State packageType: number = 0;
   @State name: string = '';
   @State spec: string = '';
   @State quantityText: string = '';
@@ -61,11 +62,12 @@ export struct EditMedicinePage {
   async loadMedicine(): Promise<void> {
     const m = await MedicineService.get(this.medicineId);
     if (m === null) {
-      promptAction.showToast({ message: $r('app.string.medicine_not_found') });
+      showNote($r('app.string.medicine_not_found'));
       this.pathStack.pop();
       return;
     }
     this.original = m;
+    this.packageType = m.packageType;
     const values = medicineFormValues(m);
     this.name = values.name;
     this.spec = values.spec;
@@ -78,12 +80,14 @@ export struct EditMedicinePage {
   fieldLabel(label: Resource, required: boolean) {
     Row({ space: Space.xxs }) {
       Text(label)
+        .fontFamily(INK)
         .fontSize(TypeSize.body)
         .lineHeight(TypeLine.body)
-        .fontWeight(FontWeight.Medium)
+        .fontWeight(FontWeight.Regular)
         .fontColor($r('app.color.text_secondary'))
       if (required) {
         Text('*')
+          .fontFamily(INK)
           .fontSize(TypeSize.body)
           .lineHeight(TypeLine.body)
           .fontColor($r('app.color.danger'))
@@ -97,6 +101,8 @@ export struct EditMedicinePage {
     Column({ space: Space.xs }) {
       this.fieldLabel($r('app.string.name_label'), true)
       TextInput({ text: this.name })
+        .fontFamily(INK)
+        .placeholderFont({ family: INK })
         .accessibilityText($r('app.string.name_label'))
         .fontSize(TypeSize.body)
         .fontColor($r('app.color.text_primary'))
@@ -114,6 +120,7 @@ export struct EditMedicinePage {
         })
       if (this.nameError.length > 0) {
         Text(this.nameError)
+          .fontFamily(INK)
           .fontSize(TypeSize.meta)
           .lineHeight(TypeLine.meta)
           .fontColor($r('app.color.danger'))
@@ -129,6 +136,8 @@ export struct EditMedicinePage {
     Column({ space: Space.xs }) {
       this.fieldLabel($r('app.string.spec_label'), false)
       TextInput({ text: this.spec })
+        .fontFamily(INK)
+        .placeholderFont({ family: INK })
         .accessibilityText($r('app.string.spec_label'))
         .fontSize(TypeSize.body)
         .fontColor($r('app.color.text_primary'))
@@ -151,6 +160,8 @@ export struct EditMedicinePage {
     Column({ space: Space.xs }) {
       this.fieldLabel($r('app.string.quantity_label'), false)
       TextInput({ text: this.quantityText })
+        .fontFamily(INK)
+        .placeholderFont({ family: INK })
         .accessibilityText($r('app.string.quantity_label'))
         .fontSize(TypeSize.body)
         .fontColor($r('app.color.text_primary'))
@@ -173,6 +184,8 @@ export struct EditMedicinePage {
     Column({ space: Space.xs }) {
       this.fieldLabel($r('app.string.batch_label'), false)
       TextInput({ text: this.batchNo })
+        .fontFamily(INK)
+        .placeholderFont({ family: INK })
         .accessibilityText($r('app.string.batch_label'))
         .fontSize(TypeSize.body)
         .fontColor($r('app.color.text_primary'))
@@ -220,6 +233,7 @@ export struct EditMedicinePage {
       const expiryDay = dateToEpochDay(this.expiryDate);
       const m = new Medicine();
       m.id = this.medicineId;
+      m.packageType = this.packageType;
       m.name = this.name.trim();
       m.spec = this.spec.trim();
       m.batchNo = this.batchNo.trim();
@@ -254,11 +268,11 @@ export struct EditMedicinePage {
         await MedicineService.save(m);
       }
       this.notifyDataChanged();
-      promptAction.showToast({ message: $r('app.string.saved') });
+      showNote($r('app.string.saved'));
       this.pathStack.pop();
     } catch (err) {
       console.error(`save failed: ${(err as Error).message}`);
-      promptAction.showToast({ message: '保存失败，请重试' });
+      showNote('保存失败，请重试');
     } finally {
       this.saving = false;
     }
@@ -270,7 +284,7 @@ export struct EditMedicinePage {
     }
     await MedicineService.delete(this.medicineId);
     this.notifyDataChanged();
-    promptAction.showToast({ message: $r('app.string.deleted') });
+    showNote($r('app.string.deleted'));
     this.pathStack.pop();
   }
 
@@ -278,21 +292,36 @@ export struct EditMedicinePage {
     AppStorage.setOrCreate<number>('medicineDataVersion', Date.now());
   }
 
-  private confirmDelete(): void {
-    promptAction.showDialog({
-      title: $r('app.string.delete_confirm_title'),
-      message: $r('app.string.delete_confirm_message'),
-      buttons: [
-        { text: $r('app.string.cancel'), color: $r('app.color.text_primary') },
-        { text: $r('app.string.delete'), color: $r('app.color.danger') }
-      ]
-    }).then((result) => {
-      if (result.index === 1) {
-        this.deleteMedicine();
+  @State confirming: boolean = false;
+
+  @Builder
+  deletion() {
+    Column({ space: 16 }) {
+      Text($r('app.string.delete_confirm_title'))
+        .fontFamily(INK)
+        .fontSize(27)
+        .fontColor($r('app.color.text_primary'))
+      Text($r('app.string.delete_confirm_message'))
+        .fontFamily(INK)
+        .fontSize(18)
+        .fontColor($r('app.color.text_secondary'))
+      Row({ space: 20 }) {
+        Button('取消')
+          .fontFamily(INK)
+          .backgroundColor($r('app.color.surface_muted'))
+          .fontColor($r('app.color.text_primary'))
+          .onClick(() => { this.confirming = false; })
+        Button('确认删除')
+          .fontFamily(INK)
+          .backgroundColor($r('app.color.danger'))
+          .fontColor($r('app.color.canvas'))
+          .onClick(() => {
+            this.confirming = false;
+            this.deleteMedicine();
+          })
       }
-    }).catch((err: Error) => {
-      console.error(`delete dialog failed: ${err.message}`);
-    });
+    }
+    .padding(24)
   }
 
   @Builder
@@ -300,11 +329,13 @@ export struct EditMedicinePage {
     Column({ space: Space.xs }) {
       Row({ space: 2 }) {
         Text($r('app.string.expiry_label'))
+          .fontFamily(INK)
           .fontSize(TypeSize.body)
           .lineHeight(TypeLine.body)
-          .fontWeight(FontWeight.Medium)
+          .fontWeight(FontWeight.Regular)
           .fontColor($r('app.color.text_secondary'))
         Text('*')
+          .fontFamily(INK)
           .fontSize(TypeSize.body)
           .lineHeight(TypeLine.body)
           .fontColor($r('app.color.danger'))
@@ -318,14 +349,15 @@ export struct EditMedicinePage {
         .borderRadius(Radius.sm)
         .border({ width: 1.5, color: $r('app.color.control_border') })
         .backgroundColor($r('app.color.surface'))
-        .selectedTextStyle({ color: $r('app.color.brand_ink') })
-        .textStyle({ color: $r('app.color.text_primary') })
-        .disappearTextStyle({ color: $r('app.color.text_tertiary') })
+        .selectedTextStyle({ font: { family: INK }, color: $r('app.color.brand_ink') })
+        .textStyle({ font: { family: INK }, color: $r('app.color.text_primary') })
+        .disappearTextStyle({ font: { family: INK }, color: $r('app.color.text_tertiary') })
         .onDateChange((value: Date) => {
           this.expiryDate = value;
         })
       if (this.showExpiryHint()) {
         Text(this.expiryHint())
+          .fontFamily(INK)
           .fontSize(TypeSize.meta)
           .lineHeight(TypeLine.meta)
           .fontColor($r('app.color.warning'))
@@ -336,12 +368,35 @@ export struct EditMedicinePage {
     .width('100%')
   }
 
+  @Builder
+  inkTitle() {
+    Text(this.titleText)
+      .fontFamily(INK)
+      .fontSize(29)
+      .height(56)
+      .padding({ left: 10 })
+      .fontColor($r('app.color.brand_ink'))
+  }
+
   build() {
     NavDestination() {
       Column() {
         Scroll() {
           Row() {
             Column({ space: Space.lg }) {
+              Row({ space: 10 }) {
+                ForEach(['瓶装', '滴剂', '软管'], (label: string, i: number) => {
+                  Column() {
+                    Image(packageArt(i)).width(76).height(72).objectFit(ImageFit.Contain)
+                    Text(label)
+                      .fontFamily(INK)
+                      .fontColor($r('app.color.brand_ink')).fontSize(18)
+                  }
+                  .padding(8).borderRadius(18)
+                  .backgroundColor(this.packageType === i ? $r('app.color.brand_subtle') : Color.Transparent)
+                  .onClick(() => { this.packageType = i; })
+                }, (label: string) => label)
+              }
               this.nameField()
               this.specField()
               this.quantityField()
@@ -367,21 +422,25 @@ export struct EditMedicinePage {
         Row() {
           Row({ space: Space.md }) {
             if (this.isEdit) {
-              Button($r('app.string.delete'))
+              Button('删除')
+                .fontFamily(INK)
+                .bindPopup(this.confirming, { builder: this.deletion, popupColor: $r('app.color.canvas'),
+                  onStateChange: (event) => { this.confirming = event.isVisible; } })
                 .fontSize(TypeSize.body)
-                .fontWeight(FontWeight.Medium)
+                .fontWeight(FontWeight.Regular)
                 .fontColor($r('app.color.danger'))
                 .height(52)
                 .padding({ left: Space.lg, right: Space.lg })
                 .borderRadius(Radius.md)
                 .backgroundColor($r('app.color.danger_bg'))
                 .onClick(() => {
-                  this.confirmDelete();
+                  this.confirming = true;
                 })
             }
             Button(this.saving ? $r('app.string.save_pending') : $r('app.string.save'))
+              .fontFamily(INK)
               .fontSize(TypeSize.body)
-              .fontWeight(FontWeight.Medium)
+              .fontWeight(FontWeight.Regular)
               .fontColor($r('app.color.on_brand'))
               .height(52)
               .layoutWeight(1)
@@ -410,7 +469,7 @@ export struct EditMedicinePage {
       .height('100%')
       .backgroundColor($r('app.color.canvas'))
     }
-    .title(this.titleText, this.titleOptions)
+    .title(this.inkTitle, this.titleOptions)
     .backgroundColor($r('app.color.canvas'))
     .onShown(() => {
       this.readParams();

@@ -8,6 +8,7 @@ HarmonyOS 平板应用，ArkTS + ArkUI，单模块 `entry`。当前配置版本 
 
 - **药品管理**已支持药品增删改、到期状态和过期提醒。看 `EditMedicine`、`MedicineService`、`ReminderService`，提醒参数在 `Settings` 配置。
 - **用药计划**已支持每日重复提醒、今日打卡和撤销。看 `EditMedication`、`TodayMedication`、`MedicationService`、`MedicationReminderService`。两条业务线共用 `db/DbHelper.ets` 管理本地关系数据库。
+- **手绘界面**采用可折叠手账侧栏、晨昏闹钟和药箱。原生与 [浏览器预览](docs/ui-preview/index.html) 共用 `rawfile/MaShanZheng.ttf`（OFL），所有应用文字使用 `theme/Ink.ets` 的 `INK`，勿漏按钮、占位符和选择器。
 - **近期修复**包括首次到期提醒交由系统后台触发、通知显示药名、同意隐私说明后才申请通知权限。提醒送达和点击跳转需真机验证。[界面设备验收计划](plan/handoff/ui-device-verification-plan.md) 仍标记待启动。
 
 ## 开发与验证

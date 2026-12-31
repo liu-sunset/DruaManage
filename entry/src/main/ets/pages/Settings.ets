@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { promptAction } from '@kit.ArkUI';
+import { INK, showNote } from '../theme/Ink';
 import { notificationManager } from '@kit.NotificationKit';
 import { ReminderService } from '../service/ReminderService';
 import { ReminderSettingsService } from '../service/ReminderSettingsService';
@@ -99,10 +99,10 @@ export struct SettingsPage {
       await ReminderService.reconcile(true);
       AppStorage.setOrCreate<number>('medicineDataVersion', Date.now());
       this.settingsDirty = false;
-      promptAction.showToast({ message: '提醒已保存' });
+      showNote('提醒已保存');
     } catch (err) {
       console.error('save reminder settings failed: ' + JSON.stringify(err));
-      promptAction.showToast({ message: '保存失败，请重试' });
+      showNote('保存失败，请重试');
     } finally {
       this.savingSettings = false;
     }
@@ -112,12 +112,14 @@ export struct SettingsPage {
   row(label: ResourceStr, value: ResourceStr) {
     Row() {
       Text(label)
+        .fontFamily(INK)
         .fontSize(TypeSize.body)
         .lineHeight(TypeLine.body)
-        .fontWeight(FontWeight.Medium)
+        .fontWeight(FontWeight.Regular)
         .fontColor($r('app.color.text_primary'))
       Blank()
       Text(value)
+        .fontFamily(INK)
         .fontSize(TypeSize.meta)
         .lineHeight(TypeLine.meta)
         .fontColor($r('app.color.text_secondary'))
@@ -135,20 +137,23 @@ export struct SettingsPage {
   notifyRow() {
     Row() {
       Text($r('app.string.notification'))
+        .fontFamily(INK)
         .fontSize(TypeSize.body)
         .lineHeight(TypeLine.body)
-        .fontWeight(FontWeight.Medium)
+        .fontWeight(FontWeight.Regular)
         .fontColor($r('app.color.text_primary'))
       Blank()
       Text(this.notifyEnabled ? $r('app.string.enabled') : $r('app.string.disabled'))
+        .fontFamily(INK)
         .fontSize(TypeSize.meta)
         .lineHeight(TypeLine.meta)
-        .fontWeight(FontWeight.Medium)
+        .fontWeight(FontWeight.Regular)
         .fontColor(this.notifyEnabled ? $r('app.color.success') : $r('app.color.danger'))
       if (!this.notifyEnabled) {
         Button($r('app.string.go_enable'))
+          .fontFamily(INK)
           .fontSize(TypeSize.label)
-          .fontWeight(FontWeight.Medium)
+          .fontWeight(FontWeight.Regular)
           .fontColor($r('app.color.on_brand'))
           .height(40)
           .padding({ left: Space.md, right: Space.md })
@@ -171,18 +176,21 @@ export struct SettingsPage {
   reminderPlanCard() {
     Column({ space: Space.lg }) {
       Text($r('app.string.reminder_plan_title'))
+        .fontFamily(INK)
         .fontSize(TypeSize.section)
         .lineHeight(TypeLine.section)
-        .fontWeight(FontWeight.Medium)
+        .fontWeight(FontWeight.Regular)
         .fontColor($r('app.color.text_primary'))
       Row() {
         Text($r('app.string.advance_days_label'))
+          .fontFamily(INK)
           .fontSize(TypeSize.body)
           .lineHeight(TypeLine.body)
           .fontColor($r('app.color.text_primary'))
         Blank()
         Row({ space: Space.sm }) {
           Button('−')
+            .fontFamily(INK)
             .width(40)
             .height(40)
             .padding(0)
@@ -196,13 +204,15 @@ export struct SettingsPage {
               this.changeAdvanceDays(-1);
             })
           Text(this.advanceDays.toString() + ' 天')
+            .fontFamily(INK)
             .fontSize(TypeSize.body)
             .lineHeight(TypeLine.body)
-            .fontWeight(FontWeight.Medium)
+            .fontWeight(FontWeight.Regular)
             .fontColor($r('app.color.text_primary'))
             .width(64)
             .textAlign(TextAlign.Center)
           Button('+')
+            .fontFamily(INK)
             .width(40)
             .height(40)
             .padding(0)
@@ -223,13 +233,15 @@ export struct SettingsPage {
 
       Row() {
         Text($r('app.string.reminder_time_label'))
+          .fontFamily(INK)
           .fontSize(TypeSize.body)
           .lineHeight(TypeLine.body)
           .fontColor($r('app.color.text_primary'))
         Blank()
         Button(this.timeText())
+          .fontFamily(INK)
           .fontSize(TypeSize.body)
-          .fontWeight(FontWeight.Medium)
+          .fontWeight(FontWeight.Regular)
           .fontColor($r('app.color.on_secondary'))
           .height(48)
           .padding({ left: Space.lg, right: Space.lg })
@@ -246,17 +258,18 @@ export struct SettingsPage {
           .useMilitaryTime(true)
           .backgroundColor($r('app.color.surface_muted'))
           .borderRadius(Radius.sm)
-          .selectedTextStyle({ color: $r('app.color.brand_ink') })
-          .textStyle({ color: $r('app.color.text_primary') })
-          .disappearTextStyle({ color: $r('app.color.text_tertiary') })
+          .selectedTextStyle({ font: { family: INK }, color: $r('app.color.brand_ink') })
+          .textStyle({ font: { family: INK }, color: $r('app.color.text_primary') })
+          .disappearTextStyle({ font: { family: INK }, color: $r('app.color.text_tertiary') })
           .onChange((value: TimePickerResult) => {
             this.onTimeChange(value);
           })
       }
 
       Button(this.savingSettings ? $r('app.string.save_pending') : $r('app.string.save'))
+        .fontFamily(INK)
         .fontSize(TypeSize.body)
-        .fontWeight(FontWeight.Medium)
+        .fontWeight(FontWeight.Regular)
         .fontColor($r('app.color.on_brand'))
         .width('100%')
         .height(52)
@@ -272,6 +285,16 @@ export struct SettingsPage {
     .borderRadius(Radius.lg)
     .backgroundColor($r('app.color.surface'))
     .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  inkTitle() {
+    Text('设置')
+      .fontFamily(INK)
+      .fontSize(29)
+      .height(56)
+      .padding({ left: 10 })
+      .fontColor($r('app.color.brand_ink'))
   }
 
   build() {
@@ -302,7 +325,7 @@ export struct SettingsPage {
       .align(Alignment.Top)
       .backgroundColor($r('app.color.canvas'))
     }
-    .title('设置', this.titleOptions)
+    .title(this.inkTitle, this.titleOptions)
     .backgroundColor($r('app.color.canvas'))
     .onShown(() => {
       this.refresh();

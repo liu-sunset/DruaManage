@@ -19,19 +19,6 @@ function togglePanel(){
  toggle.setAttribute('aria-expanded',!folded)
  document.querySelector('#journal').inert=folded
 }
-// Single-stroke numerals share a 34 × 58 writing box.
-const digits=[
- 'M19 2C-2 0-4 57 15 57C36 57 39 0 18 2',
- 'M6 16L21 2Q18 29 17 56M6 56L30 55',
- 'M3 15C7-6 38-2 31 18Q28 29 2 55Q17 53 33 55',
- 'M3 7Q15 4 31 3L13 25C43 20 34 68 3 53',
- 'M22 2Q11 22 1 37L34 35M26 18L24 57',
- 'M32 3L8 4L5 26C39 7 39 69 2 53',
- 'M28 2C6 10-9 57 15 57C34 59 40 17 6 31',
- 'M2 5Q16 2 33 3Q17 31 11 57',
- 'M17 27C-18 6 30-10 30 11C30 28-4 31 3 49C12 68 56 49 17 27',
- 'M29 25C-3 49-6 4 17 2C42-1 30 46 8 57'
-]
 function daylight(h){
  if(h<6||h>=18)return '<path fill="var(--sand)" d="M-5-21C-38-10-15 37 16 14Q22 9 22 3C3 11-9-4-5-21Z"/><path d="M13-22v12m-6-6h12m14 10v6m-3-3h6"/>'
  const rays=Array.from({length:h<11?7:12},(_,i)=>`<path transform="rotate(${i*30-90})" d="M0-22l1-${i%2?5:9}"/>`).join('')
@@ -44,8 +31,6 @@ function dial(time){
   const a=i*6+Math.sin(i*2)*.45
   return `<path transform="rotate(${a} 230 226)" stroke-width="${i%5?2.5:4}" d="M230 96l${Math.cos(i)} ${i%5?2:i%15?10:15}"/>`
  }).join('')
- const numbers=[...time].map((d,i)=>i===2?'<path stroke-width="8" d="M230 214v1m-1 24v1"/>':
-  `<path transform="translate(${[133,180,0,248,295][i]} 198) rotate(${[1,-2,0,2,-1][i]})" d="${digits[d]}"/>`).join('')
  const bells=[1,-1].map(k=>`<g transform="translate(230 0) scale(${k} 1)">
   <path d="M-104 94l-14-18M-137 43l-6-10M-148 35l11-7"/>
   <path fill="var(--sand)" d="M-173 103C-196 53-127 7-88 50Q-131 72-173 103Z"/>
@@ -63,7 +48,7 @@ function dial(time){
  <path stroke-width="1.6" d="M80 214q7-82 81-117m202 188q-33 76-123 89"/>
  ${ticks}
  <g transform="translate(230 153)" stroke-width="3.2">${daylight(h)}</g>
- <g stroke-width="5.8">${numbers}</g>
+
  <path stroke-width="2.5" d="M189 295q36-6 82 0m-65 6q28-3 49-1"/>
  </g></svg>`
 }
@@ -108,7 +93,7 @@ const pending=p=>p.items.filter(x=>!x.state).length
 function actions(i,j){
  const item=plans[i].items[j]
  return `<div class="actions">${item.state?`<span>${item.state===1?'已打卡':'今日已跳过'}</span><button class="outline" onclick="mark(${i},${j},0)">撤销</button>`:
- `<button class="primary" onclick="mark(${i},${j},1)">完成打卡</button><button class="more" aria-label="更多操作" title="更多操作" onclick="skipMenu(${i},${j})">···</button>`}</div>`
+ `<button class="primary" onclick="mark(${i},${j},1)">完成打卡</button><button class="more" aria-label="更多操作" title="更多操作" onclick="skipMenu(${i},${j})">…</button>`}</div>`
 }
 function skipMenu(i,j){
  modal(`<h2>${escapeText(plans[i].items[j].label)}</h2><p>跳过后，今天不再提醒这一项。</p><button class="primary" onclick="detail.close();mark(${i},${j},2)">今日跳过</button>`)
@@ -116,15 +101,15 @@ function skipMenu(i,j){
 function journal(){
  const p=plans[selected],left=plans.reduce((n,x)=>n+pending(x),0)
  return `<div id="journal" ${folded?'inert':''}><div><p>12 月 31 日　星期四</p><h1>今日用药</h1>
- <p>${!p?'还没有用药计划':left?`还有 ${left} 项待打卡`:'今天的清单已处理'}</p>${art('scene')}${settings.notify?"":`<button class="link warn" onclick="go(3)">通知未开启 · 去设置</button><br>`}
+ <p>${!p?'还没有用药计划':left?`还有 ${left} 项待打卡`:'今天的清单已处理'}</p>${art('scene')}${settings.notify?"":`<button class="link warn" onclick="go(3)">通知未开启 / 去设置</button><br>`}
  </div></div>`
 }
 function home(){
  const p=plans[selected]
  return `<section class="clock">${!p?emptyPlan():`<p class="period">${escapeText(p.name)}</p>
- ${dial(p.time)}
+ <div class="face">${dial(p.time)}<time>${p.time}</time></div>
  <div class="doses">${p.items.map((x,j)=>`<section><h2>${escapeText(x.label)}</h2>${actions(selected,j)}</section>`).join('')}</div>
- <nav>${plans.map((x,i)=>`<button class="${i===selected?'current':''}" onclick="selected=${i};render()">${x.time}${pending(x)?'':' · 已处理'}</button>`).join('')}</nav>`}</section>`
+ <nav>${plans.map((x,i)=>`<button class="${i===selected?'current':''}" onclick="selected=${i};render()">${x.time}${pending(x)?'':' / 已处理'}</button>`).join('')}</nav>`}</section>`
 }
 const emptyPlan=()=>`<center><h2>还没有用药计划</h2><button class="primary" onclick="editPlan()">制定计划</button></center>`
 function agenda(){
@@ -141,7 +126,7 @@ function cabinet(){
  <div class="shelf">${meds.map((m,i)=>{
  const status=statusOf(m)
  if(filter&&status!==filters[filter])return ''
- return `<button class="item" onclick="inspect(${i})">${art(m.art)}<h2>${escapeText(m.name)}</h2><p class="${['正常','已处理'].includes(status)?'':'warn'}">${status==='即将过期'&&daysLeft(m)?'还剩 '+daysLeft(m)+' 天':status} · ${m.date}</p></button>`
+ return `<button class="item" onclick="inspect(${i})">${art(m.art)}<h2>${escapeText(m.name)}</h2><p class="${['正常','已处理'].includes(status)?'':'warn'}">${status==='即将过期'&&daysLeft(m)?'还剩 '+daysLeft(m)+' 天':status} / ${m.date}</p></button>`
  }).join('')||'<p>这里暂无药品</p>'}</div></section>`
 }
 function modal(s){
@@ -152,7 +137,7 @@ function modal(s){
 function finish(s){detail.close();render();message(s)}
 function inspect(i){
  const m=meds[i]
- modal(`${art(m.art)}<h2>${escapeText(m.name)}</h2><p>${statusOf(m)}　·　有效期至 ${m.date}</p>
+ modal(`${art(m.art)}<h2>${escapeText(m.name)}</h2><p>${statusOf(m)}　有效期至 ${m.date}</p>
  <p>规格　${escapeText(m.spec||'—')}　　数量　${escapeText(m.qty||'—')}</p><p>批号　${escapeText(m.batch||'—')}</p>
  <button class="primary" onclick="editMed(${i})">编辑药品</button>
  <button onclick="meds[${i}].handled=!meds[${i}].handled;finish('状态已更新')">${m.handled?'恢复为未处理':'标记已购新药'}</button>`)

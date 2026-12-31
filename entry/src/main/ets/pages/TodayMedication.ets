@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { promptAction } from '@kit.ArkUI';
+import { INK, showNote } from '../theme/Ink';
 import { notificationManager } from '@kit.NotificationKit';
 import {
   MedicationCheckStatus,
@@ -119,12 +119,12 @@ export struct TodayMedicationPage {
       AppStorage.setOrCreate<number>('medicationDataVersion', Date.now());
       await this.reconcileReminders();
       if (status === MedicationCheckStatus.SKIPPED) {
-        promptAction.showToast({ message: '今天已跳过这一项，提醒已更新' });
+        showNote('今天已跳过这一项，提醒已更新');
       } else {
-        promptAction.showToast({ message: '打卡成功' });
+        showNote('打卡成功');
       }
     } catch (err) {
-      promptAction.showToast({ message: (err as Error).message });
+      showNote((err as Error).message);
     } finally {
       this.busyKey = '';
     }
@@ -139,9 +139,9 @@ export struct TodayMedicationPage {
       await MedicationService.clearCheckin(planId, item.id, localDayKey(new Date()));
       AppStorage.setOrCreate<number>('medicationDataVersion', Date.now());
       await this.reconcileReminders();
-      promptAction.showToast({ message: '已撤销打卡' });
+      showNote('已撤销打卡');
     } catch (err) {
-      promptAction.showToast({ message: '撤销失败，请重试' });
+      showNote('撤销失败，请重试');
     } finally {
       this.busyKey = '';
     }
@@ -157,7 +157,7 @@ export struct TodayMedicationPage {
       return '今日已全部完成';
     }
     return '已服 ' + plan.takenCount + '/' + plan.items.length +
-      (plan.skippedCount > 0 ? ' · 跳过 ' + plan.skippedCount : '');
+      (plan.skippedCount > 0 ? '　跳过 ' + plan.skippedCount : '');
   }
 
   private itemKey(plan: MedicationDayPlan, item: MedicationDayItem): string {
@@ -176,13 +176,15 @@ export struct TodayMedicationPage {
         if (!this.notifyEnabled) {
           Row({ space: Space.sm }) {
             Text('系统通知未开启，到点后无法收到用药提醒。')
+              .fontFamily(INK)
               .fontSize(TypeSize.meta)
               .lineHeight(TypeLine.meta)
               .fontColor($r('app.color.text_primary'))
               .layoutWeight(1)
             Button('去开启')
+              .fontFamily(INK)
               .fontSize(TypeSize.label)
-              .fontWeight(FontWeight.Medium)
+              .fontWeight(FontWeight.Regular)
               .height(40)
               .padding({ left: Space.md, right: Space.md })
               .fontColor($r('app.color.warning'))
@@ -198,13 +200,15 @@ export struct TodayMedicationPage {
         if (this.reminderError.length > 0) {
           Row({ space: Space.sm }) {
             Text('提醒暂未生效：' + this.reminderError)
+              .fontFamily(INK)
               .fontSize(TypeSize.meta)
               .lineHeight(TypeLine.meta)
               .fontColor($r('app.color.danger'))
               .layoutWeight(1)
             Button('重试')
+              .fontFamily(INK)
               .fontSize(TypeSize.label)
-              .fontWeight(FontWeight.Medium)
+              .fontWeight(FontWeight.Regular)
               .height(40)
               .padding({ left: Space.md, right: Space.md })
               .fontColor($r('app.color.danger'))
@@ -229,8 +233,9 @@ export struct TodayMedicationPage {
   @Builder
   actionButton(label: string, primary: boolean, action: () => void) {
     Button(label)
+      .fontFamily(INK)
       .fontSize(TypeSize.label)
-      .fontWeight(FontWeight.Medium)
+      .fontWeight(FontWeight.Regular)
       .fontColor(primary ? $r('app.color.on_brand') : $r('app.color.text_secondary'))
       .height(48)
       .padding({ left: Space.sm, right: Space.sm })
@@ -246,13 +251,15 @@ export struct TodayMedicationPage {
       Row({ space: Space.sm }) {
         Column({ space: Space.xxs }) {
           Text(plan.name)
+            .fontFamily(INK)
             .fontSize(TypeSize.cardTitle)
             .lineHeight(TypeLine.cardTitle)
-            .fontWeight(FontWeight.Medium)
+            .fontWeight(FontWeight.Regular)
             .fontColor($r('app.color.text_primary'))
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-          Text('每天 ' + formatMedicationTime(plan.timeMinutes) + ' · ' + this.progressText(plan))
+          Text('每天 ' + formatMedicationTime(plan.timeMinutes) + '　' + this.progressText(plan))
+            .fontFamily(INK)
             .fontSize(TypeSize.meta)
             .lineHeight(TypeLine.meta)
             .fontColor(plan.completed ? $r('app.color.success') : $r('app.color.text_secondary'))
@@ -260,8 +267,9 @@ export struct TodayMedicationPage {
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
         Button('编辑')
+          .fontFamily(INK)
           .fontSize(TypeSize.label)
-          .fontWeight(FontWeight.Medium)
+          .fontWeight(FontWeight.Regular)
           .height(40)
           .padding({ left: Space.md, right: Space.md })
           .fontColor($r('app.color.on_secondary'))
@@ -275,14 +283,16 @@ export struct TodayMedicationPage {
 
       ForEach(plan.items, (item: MedicationDayItem) => {
         Row({ space: Space.sm }) {
-          Text(item.status === MedicationCheckStatus.TAKEN ? '✓' : (item.status === MedicationCheckStatus.SKIPPED ? '—' : '○'))
+          Text(item.status === MedicationCheckStatus.TAKEN ? '服' : (item.status === MedicationCheckStatus.SKIPPED ? '—' : '待'))
+            .fontFamily(INK)
             .fontSize(20)
-            .fontWeight(FontWeight.Medium)
+            .fontWeight(FontWeight.Regular)
             .fontColor(item.status === MedicationCheckStatus.TAKEN ? $r('app.color.success') :
               (item.status === MedicationCheckStatus.SKIPPED ? $r('app.color.text_tertiary') : $r('app.color.warning')))
             .width(28)
             .textAlign(TextAlign.Center)
           Text(item.text)
+            .fontFamily(INK)
             .fontSize(TypeSize.body)
             .lineHeight(TypeLine.body)
             .fontColor(item.status === MedicationCheckStatus.PENDING ? $r('app.color.text_primary') :
@@ -300,14 +310,16 @@ export struct TodayMedicationPage {
             })
           } else {
             Text(item.status === MedicationCheckStatus.TAKEN ? '已服' : '今日跳过')
+              .fontFamily(INK)
               .fontSize(TypeSize.caption)
               .lineHeight(TypeLine.caption)
-              .fontWeight(FontWeight.Medium)
+              .fontWeight(FontWeight.Regular)
               .fontColor(item.status === MedicationCheckStatus.TAKEN ? $r('app.color.success') : $r('app.color.text_secondary'))
               .padding({ left: Space.sm, right: Space.sm, top: Space.xxs, bottom: Space.xxs })
               .borderRadius(Radius.full)
               .backgroundColor(item.status === MedicationCheckStatus.TAKEN ? $r('app.color.success_bg') : $r('app.color.divider'))
             Button('撤销')
+              .fontFamily(INK)
               .fontSize(TypeSize.label)
               .height(40)
               .padding({ left: Space.xs, right: Space.xs })
@@ -339,18 +351,21 @@ export struct TodayMedicationPage {
   emptyState() {
     Column({ space: Space.md }) {
       Text('还没有用药计划')
+        .fontFamily(INK)
         .fontSize(TypeSize.section)
         .lineHeight(TypeLine.section)
-        .fontWeight(FontWeight.Medium)
+        .fontWeight(FontWeight.Regular)
         .fontColor($r('app.color.text_primary'))
       Text('把每天要吃的药列成清单，到点后每 30 分钟提醒一次，\n吃完一项就打卡一项。')
+        .fontFamily(INK)
         .fontSize(TypeSize.body)
         .lineHeight(TypeLine.body)
         .fontColor($r('app.color.text_secondary'))
         .textAlign(TextAlign.Center)
       Button('新增用药计划')
+        .fontFamily(INK)
         .fontSize(TypeSize.body)
-        .fontWeight(FontWeight.Medium)
+        .fontWeight(FontWeight.Regular)
         .height(52)
         .padding({ left: Space.lg, right: Space.lg })
         .margin({ top: Space.xs })
@@ -368,6 +383,16 @@ export struct TodayMedicationPage {
     .alignItems(HorizontalAlign.Center)
   }
 
+  @Builder
+  inkTitle() {
+    Text('每日计划')
+      .fontFamily(INK)
+      .fontSize(29)
+      .height(56)
+      .padding({ left: 10 })
+      .fontColor($r('app.color.brand_ink'))
+  }
+
   build() {
     NavDestination() {
       Row() {
@@ -376,21 +401,24 @@ export struct TodayMedicationPage {
             Row({ space: Space.sm }) {
               Column({ space: Space.xxs }) {
                 Text(this.today.dayKey)
+                  .fontFamily(INK)
                   .fontSize(TypeSize.meta)
                   .lineHeight(TypeLine.meta)
                   .fontColor($r('app.color.text_secondary'))
                 Text(this.today.completedCount === this.today.totalCount ? '今天全部完成，做得好！' :
                   '待完成 ' + this.today.pendingCount + ' 项')
+                  .fontFamily(INK)
                   .fontSize(TypeSize.section)
                   .lineHeight(TypeLine.section)
-                  .fontWeight(FontWeight.Medium)
+                  .fontWeight(FontWeight.Regular)
                   .fontColor($r('app.color.text_primary'))
               }
               .alignItems(HorizontalAlign.Start)
               .layoutWeight(1)
               Button('新增计划')
+                .fontFamily(INK)
                 .fontSize(TypeSize.label)
-                .fontWeight(FontWeight.Medium)
+                .fontWeight(FontWeight.Regular)
                 .height(48)
                 .padding({ left: Space.md, right: Space.md })
                 .fontColor($r('app.color.on_brand'))
@@ -405,6 +433,7 @@ export struct TodayMedicationPage {
           this.statusBanner()
           if (this.errorText.length > 0) {
             Text(this.errorText)
+              .fontFamily(INK)
               .fontSize(TypeSize.meta)
               .lineHeight(TypeLine.meta)
               .fontColor($r('app.color.danger'))
@@ -416,6 +445,7 @@ export struct TodayMedicationPage {
           }
           if (this.loading) {
             Text('正在加载…')
+              .fontFamily(INK)
               .fontSize(TypeSize.meta)
               .lineHeight(TypeLine.meta)
               .fontColor($r('app.color.text_secondary'))
@@ -451,7 +481,7 @@ export struct TodayMedicationPage {
       .justifyContent(FlexAlign.Center)
       .backgroundColor($r('app.color.canvas'))
     }
-    .title('今日用药', this.titleOptions)
+    .title(this.inkTitle, this.titleOptions)
     .backgroundColor($r('app.color.canvas'))
     .onAreaChange((_oldValue: Area, newValue: Area) => {
       const width = Number(newValue.width);

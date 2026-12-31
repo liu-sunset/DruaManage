@@ -13,6 +13,7 @@ export interface ReminderPlan {
 export class Medicine {
   id: number = 0;
   name: string = '';
+  packageType: number = 0;
   spec: string = '';
   quantity: number = 0;
   batchNo: string = '';

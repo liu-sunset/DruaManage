@@ -1,4 +1,4 @@
-import { promptAction } from '@kit.ArkUI';
+import { INK, showNote } from '../theme/Ink';
 import { MedicationPlan, MedicationPlanItem } from '../model/Medication';
 import { MedicationService } from '../service/MedicationService';
 import { MedicationReminderService } from '../service/MedicationReminderService';
@@ -52,7 +52,7 @@ export struct EditMedicationPage {
     try {
       const plan: MedicationPlan | null = await MedicationService.getPlan(this.planId);
       if (plan === null) {
-        promptAction.showToast({ message: '用药计划不存在' });
+        showNote('用药计划不存在');
         this.pathStack.pop();
         return;
       }
@@ -108,9 +108,9 @@ export struct EditMedicationPage {
       await MedicationReminderService.reconcile();
       this.notifyDataChanged();
       if (MedicationReminderService.lastError.length > 0) {
-        promptAction.showToast({ message: '计划已保存，提醒暂未生效：' + MedicationReminderService.lastError, duration: 3500 });
+        showNote('计划已保存，提醒暂未生效：' + MedicationReminderService.lastError, 3500);
       } else {
-        promptAction.showToast({ message: '用药计划已保存' });
+        showNote('用药计划已保存');
       }
       this.pathStack.pop();
     } catch (err) {
@@ -121,21 +121,36 @@ export struct EditMedicationPage {
     }
   }
 
-  private confirmDelete(): void {
-    promptAction.showDialog({
-      title: '删除用药计划',
-      message: '删除后今日打卡记录和后续提醒会一并取消，此操作不可恢复。',
-      buttons: [
-        { text: '取消', color: $r('app.color.text_primary') },
-        { text: '删除', color: $r('app.color.danger') }
-      ]
-    }).then((result) => {
-      if (result.index === 1) {
-        this.deletePlan();
+  @State confirming: boolean = false;
+
+  @Builder
+  deletion() {
+    Column({ space: 16 }) {
+      Text('删除用药计划')
+        .fontFamily(INK)
+        .fontSize(27)
+        .fontColor($r('app.color.text_primary'))
+      Text('删除后今日打卡记录和后续提醒会一并取消，此操作不可恢复。')
+        .fontFamily(INK)
+        .fontSize(18)
+        .fontColor($r('app.color.text_secondary'))
+      Row({ space: 20 }) {
+        Button('取消')
+          .fontFamily(INK)
+          .backgroundColor($r('app.color.surface_muted'))
+          .fontColor($r('app.color.text_primary'))
+          .onClick(() => { this.confirming = false; })
+        Button('确认删除')
+          .fontFamily(INK)
+          .backgroundColor($r('app.color.danger'))
+          .fontColor($r('app.color.canvas'))
+          .onClick(() => {
+            this.confirming = false;
+            this.deletePlan();
+          })
       }
-    }).catch((err: Error) => {
-      console.error(`delete medication dialog failed: ${err.message}`);
-    });
+    }
+    .padding(24)
   }
 
   private async deletePlan(): Promise<void> {
@@ -143,11 +158,21 @@ export struct EditMedicationPage {
       await MedicationService.deletePlan(this.planId);
       await MedicationReminderService.reconcile();
       this.notifyDataChanged();
-      promptAction.showToast({ message: '用药计划已删除' });
+      showNote('用药计划已删除');
       this.pathStack.pop();
     } catch (err) {
-      promptAction.showToast({ message: '删除失败，请重试' });
+      showNote('删除失败，请重试');
     }
+  }
+
+  @Builder
+  inkTitle() {
+    Text(this.planId > 0 ? '编辑用药计划' : '新增用药计划')
+      .fontFamily(INK)
+      .fontSize(29)
+      .height(56)
+      .padding({ left: 10 })
+      .fontColor($r('app.color.brand_ink'))
   }
 
   build() {
@@ -158,11 +183,14 @@ export struct EditMedicationPage {
             Column({ space: Space.lg }) {
               Column({ space: Space.xs }) {
                 Text('计划名称')
+                  .fontFamily(INK)
                   .fontSize(TypeSize.body)
                   .lineHeight(TypeLine.body)
-                  .fontWeight(FontWeight.Medium)
+                  .fontWeight(FontWeight.Regular)
                   .fontColor($r('app.color.text_secondary'))
                 TextInput({ text: this.planName, placeholder: '例如：早餐后用药（留空自动生成）' })
+                  .fontFamily(INK)
+                  .placeholderFont({ family: INK })
                   .accessibilityText('计划名称')
                   .fontSize(TypeSize.body)
                   .fontColor($r('app.color.text_primary'))
@@ -182,18 +210,21 @@ export struct EditMedicationPage {
 
               Column({ space: Space.xs }) {
                 Text('每天提醒时间')
+                  .fontFamily(INK)
                   .fontSize(TypeSize.body)
                   .lineHeight(TypeLine.body)
-                  .fontWeight(FontWeight.Medium)
+                  .fontWeight(FontWeight.Regular)
                   .fontColor($r('app.color.text_secondary'))
                 Row({ space: Space.sm }) {
                   Text('从 ' + formatMedicationTime(this.hour * 60 + this.minute) + ' 开始')
+                    .fontFamily(INK)
                     .fontSize(TypeSize.body)
                     .lineHeight(TypeLine.body)
-                    .fontWeight(FontWeight.Medium)
+                    .fontWeight(FontWeight.Regular)
                     .fontColor($r('app.color.on_brand_subtle'))
                   Blank()
                   Text('每 30 分钟检查一次')
+                    .fontFamily(INK)
                     .fontSize(TypeSize.label)
                     .lineHeight(TypeLine.meta)
                     .fontColor($r('app.color.on_brand_subtle'))
@@ -210,9 +241,9 @@ export struct EditMedicationPage {
                   .borderRadius(Radius.sm)
                   .border({ width: 1.5, color: $r('app.color.control_border') })
                   .backgroundColor($r('app.color.surface'))
-                  .selectedTextStyle({ color: $r('app.color.brand_ink') })
-                  .textStyle({ color: $r('app.color.text_primary') })
-                  .disappearTextStyle({ color: $r('app.color.text_tertiary') })
+                  .selectedTextStyle({ font: { family: INK }, color: $r('app.color.brand_ink') })
+                  .textStyle({ font: { family: INK }, color: $r('app.color.text_primary') })
+                  .disappearTextStyle({ font: { family: INK }, color: $r('app.color.text_tertiary') })
                   .onChange((value: TimePickerResult) => {
                     this.hour = value.hour;
                     this.minute = value.minute;
@@ -224,11 +255,13 @@ export struct EditMedicationPage {
 
               Column({ space: Space.xs }) {
                 Text('今天要吃哪些药')
+                  .fontFamily(INK)
                   .fontSize(TypeSize.body)
                   .lineHeight(TypeLine.body)
-                  .fontWeight(FontWeight.Medium)
+                  .fontWeight(FontWeight.Regular)
                   .fontColor($r('app.color.text_secondary'))
                 Text('每行一种药，每种药会成为一个可打卡的清单条目。')
+                  .fontFamily(INK)
                   .fontSize(TypeSize.meta)
                   .lineHeight(TypeLine.meta)
                   .fontColor($r('app.color.text_secondary'))
@@ -236,6 +269,8 @@ export struct EditMedicationPage {
                   text: this.itemText,
                   placeholder: '例如：\n阿莫西林 2 粒\n维生素 C 1 片\n降压药 1 片'
                 })
+                  .fontFamily(INK)
+                  .placeholderFont({ family: INK })
                   .accessibilityText('今天的用药清单，每行一种药')
                   .fontSize(TypeSize.body)
                   .fontColor($r('app.color.text_primary'))
@@ -252,12 +287,14 @@ export struct EditMedicationPage {
                 if (this.previewItems().length > 0) {
                   Row() {
                     Text('今日清单预览')
+                      .fontFamily(INK)
                       .fontSize(TypeSize.meta)
                       .lineHeight(TypeLine.meta)
-                      .fontWeight(FontWeight.Medium)
+                      .fontWeight(FontWeight.Regular)
                       .fontColor($r('app.color.text_primary'))
                     Blank()
                     Text(this.previewItems().length.toString() + ' 项待办')
+                      .fontFamily(INK)
                       .fontSize(TypeSize.label)
                       .lineHeight(TypeLine.meta)
                       .fontColor($r('app.color.brand_ink'))
@@ -267,13 +304,15 @@ export struct EditMedicationPage {
                   Column({ space: Space.xs }) {
                     ForEach(this.previewItems(), (item: string, index: number) => {
                       Row({ space: Space.sm }) {
-                        Text('○')
+                        Text('待')
+                          .fontFamily(INK)
                           .fontSize(20)
-                          .fontWeight(FontWeight.Medium)
+                          .fontWeight(FontWeight.Regular)
                           .fontColor($r('app.color.warning'))
                           .width(28)
                           .textAlign(TextAlign.Center)
                         Text(item)
+                          .fontFamily(INK)
                           .fontSize(TypeSize.body)
                           .lineHeight(TypeLine.body)
                           .fontColor($r('app.color.text_primary'))
@@ -289,6 +328,7 @@ export struct EditMedicationPage {
                   .width('100%')
                 }
                 Text('到达提醒时间后，只要今天还有未完成的条目，每 30 分钟提醒一次，直到全部打卡或手动跳过。')
+                  .fontFamily(INK)
                   .fontSize(TypeSize.meta)
                   .fontColor($r('app.color.text_tertiary'))
                   .lineHeight(TypeLine.meta)
@@ -298,6 +338,7 @@ export struct EditMedicationPage {
 
               if (this.errorText.length > 0) {
                 Text(this.errorText)
+                  .fontFamily(INK)
                   .fontSize(TypeSize.meta)
                   .lineHeight(TypeLine.meta)
                   .fontColor($r('app.color.danger'))
@@ -324,20 +365,24 @@ export struct EditMedicationPage {
           Row({ space: Space.md }) {
             if (this.planId > 0) {
               Button('删除')
+                .fontFamily(INK)
+                .bindPopup(this.confirming, { builder: this.deletion, popupColor: $r('app.color.canvas'),
+                  onStateChange: (event) => { this.confirming = event.isVisible; } })
                 .fontSize(TypeSize.body)
-                .fontWeight(FontWeight.Medium)
+                .fontWeight(FontWeight.Regular)
                 .fontColor($r('app.color.danger'))
                 .height(52)
                 .padding({ left: Space.lg, right: Space.lg })
                 .borderRadius(Radius.md)
                 .backgroundColor($r('app.color.danger_bg'))
                 .onClick(() => {
-                  this.confirmDelete();
+                  this.confirming = true;
                 })
             }
             Button(this.saving ? '保存中…' : '保存计划')
+              .fontFamily(INK)
               .fontSize(TypeSize.body)
-              .fontWeight(FontWeight.Medium)
+              .fontWeight(FontWeight.Regular)
               .fontColor($r('app.color.on_brand'))
               .height(52)
               .layoutWeight(1)
@@ -366,7 +411,7 @@ export struct EditMedicationPage {
       .height('100%')
       .backgroundColor($r('app.color.canvas'))
     }
-    .title(this.planId > 0 ? '编辑用药计划' : '新增用药计划', this.titleOptions)
+    .title(this.inkTitle, this.titleOptions)
     .backgroundColor($r('app.color.canvas'))
     .onAreaChange((_oldValue: Area, newValue: Area) => {
       const width = Number(newValue.width);

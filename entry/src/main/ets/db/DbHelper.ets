@@ -15,6 +15,7 @@ const CREATE_TABLE = `CREATE TABLE IF NOT EXISTS medicine (
   reminder_t7 INTEGER,
   reminder_t0 INTEGER,
   first_reminded INTEGER NOT NULL DEFAULT 0,
+  package_type INTEGER NOT NULL DEFAULT 0,
   first_due_at INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
@@ -81,6 +82,8 @@ export class DbHelper {
     await store.executeSql(CREATE_TABLE);
     await DbHelper.ensureFirstRemindedColumn(store);
     await DbHelper.ensureFirstDueAtColumn(store);
+    await DbHelper.ensureColumn(store, 'package_type',
+      "ALTER TABLE medicine ADD COLUMN package_type INTEGER NOT NULL DEFAULT 0");
     await store.executeSql('CREATE INDEX IF NOT EXISTS idx_medicine_expiry ON medicine(expiry_day)');
     await store.executeSql('CREATE INDEX IF NOT EXISTS idx_medicine_handled ON medicine(handled)');
     for (const sql of CREATE_MEDICATION_TABLES) {

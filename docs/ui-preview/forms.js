@@ -47,7 +47,7 @@ function editPlan(i=-1){
  const form=editor(i<0?'制定计划':'编辑用药计划',
  field('计划名称','name',p.name,'text','maxlength="30" placeholder="留空自动命名"')+
  field('每天提醒时间','time',p.time,'time','required')+
- `<label>今天的用药清单 · 每行一种药<textarea name="items" rows="4" required>${escapeText(p.items.map(x=>x.label).join('\n'))}</textarea></label>
+ `<label>今天的用药清单 / 每行一种药<textarea name="items" rows="4" required>${escapeText(p.items.map(x=>x.label).join('\n'))}</textarea></label>
  <p id="preview"></p><small>从设定时间起，每 30 分钟提醒一次，直到当天全部打卡或跳过。</small>`,
  v=>{
   const labels=lines(v.items)
@@ -62,7 +62,7 @@ function editPlan(i=-1){
  },i<0?null:()=>{plans.splice(i,1);selected=0})
  form.oninput=()=>{
   const labels=lines(form.elements.items.value)
-  form.querySelector('#preview').textContent=`今日预览 · ${labels.length} 项　${labels.join('、')}`
+  form.querySelector('#preview').textContent=`今日预览 / ${labels.length} 项　${labels.join('、')}`
  }
  form.oninput()
 }

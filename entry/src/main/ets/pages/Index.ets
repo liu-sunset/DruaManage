@@ -5,21 +5,19 @@ import { ReminderService } from '../service/ReminderService';
 import { ReminderSettingsService } from '../service/ReminderSettingsService';
 import { MedicationService } from '../service/MedicationService';
 import { MedicationReminderService } from '../service/MedicationReminderService';
-import { MedicationDayPlan, MedicationToday } from '../model/Medication';
+import { INK, packageArt, showNote } from '../theme/Ink';
+import { common, ConfigurationConstant } from '@kit.AbilityKit';
+import { MedicationDayItem, MedicationCheckStatus, MedicationDayPlan, MedicationToday } from '../model/Medication';
 import { diffDays, formatEpochDay, minutesOfDay, todayEpochDay } from '../common/DateUtils';
-import { countdownDisplay, statusOf, statusText } from '../common/StatusUtils';
+import { countdownDisplay, statusText } from '../common/StatusUtils';
 import { buildReminderPlan } from '../common/ReminderPlan';
 import { MedicineRouteParam, EmptyRouteParam, MedicationRouteParam } from '../common/RouteParams';
 import { formatMedicationTime, localDayKey } from '../common/MedicationRules';
-import { LayoutClass, layoutClassForWidth, pageMarginForWidth, usesWideShell } from '../common/ResponsiveLayout';
 import { LatestRead } from '../common/LatestRead';
 import { EditMedicinePage } from './EditMedicine';
 import { EditMedicationPage } from './EditMedication';
 import { TodayMedicationPage } from './TodayMedication';
 import { SettingsPage } from './Settings';
-import { LayoutSize, MotionDuration, Radius, Space, TypeLine, TypeSize } from '../theme/Theme';
-
-const HOME_OVERVIEW: string = 'HomeOverview';
 
 @Entry
 @Component
@@ -28,8 +26,6 @@ struct Index {
   @State handled: Medicine[] = [];
   @State activeTab: number = 0;
   @State notificationEnabled: boolean = true;
-  @State selectedId: number = 0;
-  @State pressedId: number = 0;
   @State focusMedicationPlanId: number = 0;
   @State medicationToday: MedicationToday = new MedicationToday();
   @State medicationLoaded: boolean = false;
@@ -45,13 +41,34 @@ struct Index {
   private viewportReady: boolean = false;
   private notificationRead: LatestRead = new LatestRead();
 
+  @State nowMinutes: number = minutesOfDay();
+  private timeRefresh: number = -1;
+
   aboutToAppear(): void {
+    this.getUIContext().getFont().registerFont({
+      familyName: INK, familySrc: $rawfile('MaShanZheng.ttf')
+    });
     this.loadData();
     this.loadMedicationToday();
     this.checkNotification();
   }
 
+  onPageHide(): void {
+    clearInterval(this.timeRefresh);
+  }
+
   onPageShow(): void {
+    clearInterval(this.timeRefresh);
+    this.nowMinutes = minutesOfDay();
+    this.timeRefresh = setInterval(() => {
+      const now = new Date();
+      this.nowMinutes = minutesOfDay(now);
+      if (this.medicationToday.dayKey && this.medicationToday.dayKey !== localDayKey(now)) {
+        this.selectedPlan = 0;
+        this.loadData();
+        this.loadMedicationToday();
+      }
+    }, 15000);
     this.loadData();
     this.loadMedicationToday();
   }
@@ -73,8 +90,6 @@ struct Index {
   }
 
   onMedicineDataChanged(): void {
-    this.selectedId = 0;
-    this.pressedId = 0;
     this.checkNotification();
     this.loadData();
   }
@@ -86,38 +101,18 @@ struct Index {
     this.viewportWidth = width;
     if (!this.viewportReady) {
       this.viewportReady = true;
-      this.ensureLanding();
       this.consumePendingMedicine();
       this.consumePendingMedication();
-    } else if (usesWideShell(width) && this.pathStack.getAllPathName().length === 0) {
-      this.ensureLanding();
     }
   }
 
-  private pushLanding(): void {
-    this.pathStack.pushPathByName(HOME_OVERVIEW, new EmptyRouteParam(), false);
-  }
-
-  private ensureLanding(): void {
-    if (this.pathStack.getAllPathName().length === 0) {
-      this.pushLanding();
-    }
-  }
-
-  /**
-   * Root entries keep the overview beneath them, so a wide back gesture never
-   * reveals an unhandled black pane. On compact widths the overview renders home.
-   */
   private openRoot(name: string, param: Object): void {
     if (!this.viewportReady) {
       return;
     }
-    this.pressedId = 0;
     this.pathStack.clear(false);
-    this.pushLanding();
-    if (name !== HOME_OVERVIEW) {
-      this.pathStack.pushPathByName(name, param, false);
-    }
+    this.destination = name === 'Settings' ? 3 : (name === 'EditMedicine' ? 2 : 1);
+    this.pathStack.pushPathByName(name, param, false);
   }
 
   private consumePendingMedicine(): void {
@@ -143,7 +138,6 @@ struct Index {
   }
 
   private openMedicationToday(planId: number): void {
-    this.selectedId = 0;
     this.focusMedicationPlanId = planId;
     this.openRoot('TodayMedication', new MedicationRouteParam(planId));
   }
@@ -161,12 +155,10 @@ struct Index {
   }
 
   private openEdit(id: number): void {
-    this.selectedId = id;
     this.openRoot('EditMedicine', new MedicineRouteParam(id));
   }
 
   private openSettings(): void {
-    this.selectedId = 0;
     this.openRoot('Settings', new EmptyRouteParam());
   }
 
@@ -224,7 +216,7 @@ struct Index {
   }
 
   private priority(m: Medicine, today: number): number {
-    const status = statusOf(m.expiryDay, today);
+    const status = this.shelfStatus(m, today);
     if (status === MedicineStatus.EXPIRING) {
       return 0;
     }
@@ -238,15 +230,6 @@ struct Index {
     this.unhandled = this.sorted(list);
   }
 
-  private byStatus(status: MedicineStatus): Medicine[] {
-    const today = todayEpochDay();
-    return this.unhandled.filter((m: Medicine) => statusOf(m.expiryDay, today) === status);
-  }
-
-  private rowKey(item: Medicine): string {
-    return item.id.toString() + '_' + item.updatedAt.toString();
-  }
-
   private statusColor(status: MedicineStatus): ResourceColor {
     if (status === MedicineStatus.EXPIRED) {
       return $r('app.color.danger');
@@ -257,152 +240,15 @@ struct Index {
     return $r('app.color.success');
   }
 
-  private statusBackground(status: MedicineStatus): ResourceColor {
-    if (status === MedicineStatus.EXPIRED) {
-      return $r('app.color.danger_bg');
-    }
-    if (status === MedicineStatus.EXPIRING) {
-      return $r('app.color.warning_bg');
-    }
-    return $r('app.color.success_bg');
-  }
-
-  private statusMark(status: MedicineStatus): string {
-    return status === MedicineStatus.NORMAL ? '✓' : '!';
-  }
-
   private missingReminder(m: Medicine): boolean {
     const settings = ReminderSettingsService.get();
     const plan = buildReminderPlan(m.expiryDay, todayEpochDay(), settings, minutesOfDay(), m.firstReminded);
     return (plan.first && m.reminderT7 === 0) || (plan.expiry && m.reminderT0 === 0);
   }
 
-  private async markHandled(m: Medicine): Promise<void> {
-    await ReminderService.cancelFor(m);
-    await MedicineService.setHandled(m.id, true);
-    if (this.selectedId === m.id) {
-      this.selectedId = 0;
-    }
-    this.pressedId = 0;
-    await this.loadData();
-  }
-
-  private homeMargin(): number {
-    if (usesWideShell(this.viewportWidth)) {
-      return pageMarginForWidth(344);
-    }
-    return pageMarginForWidth(this.viewportWidth);
-  }
-
-  private landingMargin(): number {
-    return pageMarginForWidth(this.viewportWidth);
-  }
-
-  private titleSize(): number {
-    return usesWideShell(this.viewportWidth) ? TypeSize.pageTitleWide : TypeSize.pageTitleCompact;
-  }
-
-  private titleLine(): number {
-    return usesWideShell(this.viewportWidth) ? TypeLine.pageTitleWide : TypeLine.pageTitleCompact;
-  }
-
-  private summaryActionLabel(): string {
-    if (!this.medicationLoaded) {
-      return '读取中';
-    }
-    if (this.medicationLoadFailed) {
-      return '重新读取';
-    }
-    if (this.medicationToday.plans.length === 0) {
-      return '制定计划';
-    }
-    return this.medicationToday.pendingCount > 0 ? '去打卡' : '查看计划';
-  }
-
-  private summaryAction(): void {
-    if (!this.medicationLoaded) {
-      return;
-    }
-    if (this.medicationLoadFailed) {
-      this.loadMedicationToday();
-      return;
-    }
-    if (this.medicationToday.plans.length === 0) {
-      this.openRoot('EditMedication', new MedicationRouteParam(0));
-      return;
-    }
-    this.openMedicationToday(0);
-  }
-
-  private landingHeadline(): string {
-    if (!this.medicationLoaded) {
-      return '正在读取今天的计划…';
-    }
-    if (this.medicationLoadFailed) {
-      return '今天的计划暂时没读出来。';
-    }
-    if (this.medicationToday.plans.length === 0) {
-      return '把每天的用药，\n安排得从容一些。';
-    }
-    if (this.medicationToday.pendingCount > 0) {
-      return `今天还有 ${this.medicationToday.pendingCount} 项待打卡。`;
-    }
-    return '今天的用药已完成。';
-  }
-
-  private landingBody(): string {
-    if (!this.medicationLoaded) {
-      return '稍等一下，正在同步今天的清单。';
-    }
-    if (this.medicationLoadFailed) {
-      return '请重新读取，已有的用药记录不会丢失。';
-    }
-    if (this.medicationToday.plans.length === 0) {
-      return '制定一份每日计划，到点提醒，吃完一项就打卡一项。';
-    }
-    if (this.medicationToday.pendingCount > 0) {
-      return `已服 ${this.medicationToday.completedCount} 项，共 ${this.medicationToday.totalCount} 项。完成一项，记下一项。`;
-    }
-    return `共 ${this.medicationToday.totalCount} 项，都已好好记录。`;
-  }
-
-  private landingActionLabel(): string {
-    if (!this.medicationLoaded) {
-      return '读取中';
-    }
-    if (this.medicationLoadFailed) {
-      return '重新读取';
-    }
-    if (this.medicationToday.plans.length === 0) {
-      return '新增用药计划';
-    }
-    return this.medicationToday.pendingCount > 0 ? '去打卡' : '查看今日计划';
-  }
-
-  private landingAction(): void {
-    if (!this.medicationLoaded) {
-      return;
-    }
-    if (this.medicationLoadFailed) {
-      this.loadMedicationToday();
-      return;
-    }
-    if (this.medicationToday.plans.length === 0) {
-      this.openRoot('EditMedication', new MedicationRouteParam(0));
-      return;
-    }
-    this.openMedicationToday(0);
-  }
-
-  private planKey(plan: MedicationDayPlan): string {
-    return `${plan.id}_${plan.takenCount}_${plan.skippedCount}_${plan.pendingCount}_${plan.completed}`;
-  }
-
   @Builder
   PageMap(name: string) {
-    if (name === HOME_OVERVIEW) {
-      this.landingDestination()
-    } else if (name === 'EditMedicine') {
+    if (name === 'EditMedicine') {
       EditMedicinePage({ pathStack: this.pathStack })
     } else if (name === 'EditMedication') {
       EditMedicationPage({ pathStack: this.pathStack })
@@ -413,596 +259,437 @@ struct Index {
     }
   }
 
-  @Builder
-  landingDestination() {
-    NavDestination() {
-      if (usesWideShell(this.viewportWidth)) {
-        this.wideLanding()
-      } else {
-        this.homeContent()
+  @StorageLink('inkNote') note: ResourceStr = '';
+  @State root: number = 0;
+  @State destination: number = 0;
+  @State collapsed: boolean = false;
+  @State selectedPlan: number = 0;
+  @State busy: boolean = false;
+  @State skipId: number = -1;
+  @State detailId: number = -1;
+  private readonly labels: string[] = ['今日', '计划', '药箱', '设置'];
+  private readonly icons: Resource[] = [$r('app.media.ink_nav0'), $r('app.media.ink_nav1'),
+    $r('app.media.ink_nav2'), $r('app.media.ink_nav3')];
+  private readonly filters: string[] = ['全部', '即将过期', '已过期', '正常', '已处理'];
+
+  private navigate(index: number): void {
+    this.skipId = -1;
+    this.detailId = -1;
+    if (index === 1) {
+      this.openMedicationToday(0);
+    } else if (index === 3) {
+      this.openSettings();
+    } else {
+      this.pathStack.clear(false);
+      this.root = index;
+      this.destination = index;
+      if (index === 2) {
+        this.loadData();
       }
     }
-    .hideTitleBar(true)
-    .backgroundColor($r('app.color.canvas'))
-    .onBackPressed(() => {
-      // Wide screens keep the meaningful landing visible; compact screens pop
-      // back to the Navigation home bar, whose content is identical.
-      return usesWideShell(this.viewportWidth);
-    })
+  }
+
+  private expanded(): boolean {
+    return this.destination === 0 && !this.collapsed && this.viewportWidth >= 720;
+  }
+
+  private currentPlan(): MedicationDayPlan {
+    const list = this.medicationToday.plans;
+    return list.find((p: MedicationDayPlan) => p.id === this.selectedPlan) ??
+      list.find((p: MedicationDayPlan) => p.pendingCount > 0) ?? list[0] ?? new MedicationDayPlan();
+  }
+
+  private async checkIn(item: MedicationDayItem, state: MedicationCheckStatus): Promise<void> {
+    if (this.busy) {
+      return;
+    }
+    this.skipId = -1;
+    this.busy = true;
+    try {
+      const day = localDayKey(new Date());
+      if (day !== this.medicationToday.dayKey) {
+        await this.loadMedicationToday();
+        showNote('日期已更新，请重新确认');
+        return;
+      }
+      this.selectedPlan = item.planId;
+      if (state === MedicationCheckStatus.PENDING) {
+        await MedicationService.clearCheckin(item.planId, item.id, day);
+      } else {
+        await MedicationService.setCheckin(item.planId, item.id, day, state);
+      }
+      this.medicationDataVersion = Date.now();
+      await MedicationReminderService.reconcile();
+      if (MedicationReminderService.lastError) {
+        showNote('提醒暂未生效：' + MedicationReminderService.lastError);
+      }
+    } catch (err) {
+      showNote((err as Error).message);
+    } finally {
+      this.busy = false;
+    }
   }
 
   @Builder
-  wideLanding() {
-    Scroll() {
-      Row() {
-        Column({ space: Space.xxl }) {
-          Column({ space: Space.sm }) {
-            Text(this.medicationToday.dayKey.length > 0 ? `今日用药 · ${this.medicationToday.dayKey}` : '今日用药')
-              .fontSize(TypeSize.meta)
-              .lineHeight(TypeLine.meta)
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.text_secondary'))
-            Text(this.landingHeadline())
-              .fontSize(TypeSize.display)
-              .lineHeight(TypeLine.display)
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.text_primary'))
-              .width('100%')
-            Text(this.landingBody())
-              .fontSize(TypeSize.body)
-              .lineHeight(TypeLine.body)
-              .fontColor($r('app.color.text_secondary'))
-              .width('100%')
-            Button(this.landingActionLabel())
-              .fontSize(TypeSize.body)
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.on_brand'))
-              .height(52)
-              .padding({ left: Space.lg, right: Space.lg })
-              .borderRadius(Radius.md)
-              .backgroundColor($r('app.color.brand'))
-              .margin({ top: Space.md })
-              .enabled(this.medicationLoaded)
-              .onClick(() => {
-                this.landingAction();
-              })
-          }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
-
-          if (this.medicationToday.plans.length > 0) {
-            Column({ space: Space.sm }) {
-              Text('今天的计划')
-                .fontSize(TypeSize.cardTitle)
-                .lineHeight(TypeLine.cardTitle)
-                .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.text_primary'))
-              ForEach(this.medicationToday.plans, (plan: MedicationDayPlan) => {
-                Row({ space: Space.md }) {
-                  Column({ space: Space.xxs }) {
-                    Text(plan.name)
-                      .fontSize(TypeSize.body)
-                      .lineHeight(TypeLine.body)
-                      .fontWeight(FontWeight.Medium)
-                      .fontColor($r('app.color.text_primary'))
-                    Text(`${formatMedicationTime(plan.timeMinutes)} · 已服 ${plan.takenCount}/${plan.items.length}`)
-                      .fontSize(TypeSize.meta)
-                      .lineHeight(TypeLine.meta)
-                      .fontColor($r('app.color.text_secondary'))
-                  }
-                  .alignItems(HorizontalAlign.Start)
-                  .layoutWeight(1)
-                  Text(plan.completed ? '已完成' : `还有 ${plan.pendingCount} 项`)
-                    .fontSize(TypeSize.label)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(plan.completed ? $r('app.color.success') : $r('app.color.on_brand_subtle'))
-                    .padding({ left: Space.sm, right: Space.sm, top: Space.xxs, bottom: Space.xxs })
-                    .borderRadius(Radius.xs)
-                    .backgroundColor(plan.completed ? $r('app.color.success_bg') : $r('app.color.brand_subtle'))
-                }
-                .width('100%')
-                .padding({ left: Space.md, right: Space.md, top: Space.md, bottom: Space.md })
-                .borderRadius(Radius.md)
-                .backgroundColor($r('app.color.surface'))
-              }, (plan: MedicationDayPlan) => this.planKey(plan))
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-          }
-
-          if (this.unhandled.length > 0) {
-            Column({ space: Space.sm }) {
-              Text('药箱里，最近要留意的')
-                .fontSize(TypeSize.cardTitle)
-                .lineHeight(TypeLine.cardTitle)
-                .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.text_primary'))
-              ForEach(this.unhandled.slice(0, 2), (item: Medicine) => {
-                Row({ space: Space.md }) {
-                  Column({ space: Space.xxs }) {
-                    Text(item.name)
-                      .fontSize(TypeSize.body)
-                      .lineHeight(TypeLine.body)
-                      .fontWeight(FontWeight.Medium)
-                      .fontColor($r('app.color.text_primary'))
-                    Text(`到期 ${formatEpochDay(item.expiryDay)} · ${countdownDisplay(diffDays(item.expiryDay))}`)
-                      .fontSize(TypeSize.meta)
-                      .lineHeight(TypeLine.meta)
-                      .fontColor($r('app.color.text_secondary'))
-                  }
-                  .alignItems(HorizontalAlign.Start)
-                  .layoutWeight(1)
-                  Text(statusText(statusOf(item.expiryDay)))
-                    .fontSize(TypeSize.label)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(this.statusColor(statusOf(item.expiryDay)))
-                }
-                .width('100%')
-                .padding({ left: Space.md, right: Space.md, top: Space.md, bottom: Space.md })
-                .borderRadius(Radius.md)
-                .backgroundColor($r('app.color.surface'))
-              }, (item: Medicine) => this.rowKey(item))
-              if (this.unhandled.length > 2) {
-                Text(`还有 ${this.unhandled.length - 2} 件在左侧药箱里。`)
-                  .fontSize(TypeSize.meta)
-                  .lineHeight(TypeLine.meta)
-                  .fontColor($r('app.color.text_secondary'))
-              }
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-          }
-        }
-        .width('100%')
-        .constraintSize({ maxWidth: 640 })
-        .alignItems(HorizontalAlign.Start)
+  navButtons() {
+    ForEach(this.labels, (label: string, i: number) => {
+      Column({ space: 5 }) {
+        Image(this.icons[i]).width(25).height(25)
+        Text(label)
+          .fontFamily(INK)
+          .fontSize(18)
+          .fontColor($r('app.color.brand_ink'))
+        Row().width(28).height(2).borderRadius(2)
+          .backgroundColor(i === this.destination ? $r('app.color.brand_ink') : Color.Transparent)
       }
-      .width('100%')
-      .padding({
-        left: this.landingMargin(),
-        right: this.landingMargin(),
-        top: Space.xxxxl,
-        bottom: Space.xxxxl
+      .width(58).height(70).justifyContent(FlexAlign.Center)
+      .accessibilityText(label)
+      .onClick(() => { this.navigate(i); })
+    }, (label: string) => label)
+  }
+
+  @Builder
+  themeButton() {
+    Image($r('app.media.ink_theme')).width(48).height(48).padding(12)
+      .accessibilityText('切换深浅主题')
+      .onClick(() => {
+        const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+        if (context) {
+          context.getApplicationContext().setColorMode(
+            context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK ?
+              ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT : ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
+        }
       })
-      .justifyContent(FlexAlign.Center)
-    }
-    .width('100%')
-    .height('100%')
-    .backgroundColor($r('app.color.canvas'))
-    .scrollBar(BarState.Off)
   }
 
   @Builder
-  homeContent() {
+  foldButton() {
+    Image($r('app.media.ink_fold')).width(48).height(48).padding(12)
+      .scale({ x: this.collapsed ? -1 : 1 })
+      .accessibilityText(this.collapsed ? '展开今日用药' : '收起今日用药')
+      .onClick(() => {
+        this.getUIContext().animateTo({ duration: 260 }, () => { this.collapsed = !this.collapsed; });
+      })
+  }
+
+  @Builder
+  sidebar() {
+    Stack() {
+      // Extend only the paper into system bars. Keep controls inside the safe area.
+      Column()
+        .width('100%').height('100%')
+        .linearGradient({ direction: GradientDirection.Right, colors: [
+          [$r('app.color.brand_subtle'), 0], [$r('app.color.brand_subtle'), 0.68],
+          [this.expanded() ? $r('app.color.canvas') : $r('app.color.brand_subtle'), 1]
+        ] })
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+      this.journalContent()
+    }
+    .height('100%').width(this.expanded() ? Math.min(this.viewportWidth * 0.4, 540) : 68)
+  }
+
+  @Builder
+  journalContent() {
     Column() {
-      this.header()
-      Column({ space: Space.md }) {
-        this.medicationSummary()
-        if (!this.notificationEnabled) {
-          this.notifyBanner()
-        }
-        this.tabs()
-      }
-      .width('100%')
-      .padding({ left: this.homeMargin(), right: this.homeMargin() })
-
-      if (this.activeTab === 0) {
-        if (this.unhandled.length === 0) {
-          this.emptyState(true)
-        } else {
-          this.unhandledList()
-        }
-      } else {
-        if (this.handled.length === 0) {
-          this.emptyState(false)
-        } else {
-          this.handledList()
-        }
-      }
-    }
-    .width('100%')
-    .height('100%')
-    .backgroundColor($r('app.color.canvas'))
-  }
-
-  @Builder
-  header() {
-    Row({ space: Space.xs }) {
-      Text($r('app.string.home_title'))
-        .fontSize(this.titleSize())
-        .lineHeight(this.titleLine())
-        .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.text_primary'))
-      Blank()
-      Button($r('app.string.settings_title'))
-        .fontSize(TypeSize.body)
-        .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.text_secondary'))
-        .height(LayoutSize.minTouch)
-        .padding({ left: Space.sm, right: Space.sm })
-        .borderRadius(Radius.sm)
-        .backgroundColor(Color.Transparent)
-        .onClick(() => {
-          this.openSettings();
-        })
-      Button($r('app.string.new_medicine'))
-        .fontSize(TypeSize.body)
-        .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.on_brand'))
-        .height(LayoutSize.minTouch)
-        .padding({ left: Space.md, right: Space.md })
-        .borderRadius(Radius.md)
-        .backgroundColor($r('app.color.brand'))
-        .onClick(() => {
-          this.openEdit(0);
-        })
-    }
-    .width('100%')
-    .padding({ left: this.homeMargin(), right: this.homeMargin(), top: Space.lg, bottom: Space.md })
-  }
-
-  @Builder
-  medicationSummary() {
-    Row({ space: Space.md }) {
-      Column({ space: Space.xxs }) {
+      if (this.expanded()) {
+        Row() {
+          this.foldButton()
+          Blank()
+          this.themeButton()
+        }.width('88%')
+        Blank()
+        Text(this.medicationToday.dayKey)
+          .fontFamily(INK)
+          .fontSize(21).fontColor($r('app.color.text_secondary'))
         Text('今日用药')
-          .fontSize(TypeSize.meta)
-          .lineHeight(TypeLine.meta)
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.text_secondary'))
-        if (!this.medicationLoaded) {
-          Text('正在读取今天的计划…')
-            .fontSize(TypeSize.body)
-            .lineHeight(TypeLine.body)
-            .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.text_primary'))
-        } else if (this.medicationLoadFailed) {
-          Text('暂时没有读到今日用药')
-            .fontSize(TypeSize.body)
-            .lineHeight(TypeLine.body)
-            .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.text_primary'))
-          Text('已有记录不会丢失，请重新读取。')
-            .fontSize(TypeSize.meta)
-            .lineHeight(TypeLine.meta)
-            .fontColor($r('app.color.text_secondary'))
-        } else if (this.medicationToday.plans.length === 0) {
-          Text('还没有用药计划')
-            .fontSize(TypeSize.body)
-            .lineHeight(TypeLine.body)
-            .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.text_primary'))
-          Text('每天要吃的药，\n先写下来。')
-            .fontSize(TypeSize.meta)
-            .lineHeight(TypeLine.meta)
-            .fontColor($r('app.color.text_secondary'))
-        } else if (this.medicationToday.pendingCount > 0) {
-          Text(`还有 ${this.medicationToday.pendingCount} 项待打卡`)
-            .fontSize(TypeSize.body)
-            .lineHeight(TypeLine.body)
-            .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.text_primary'))
-          Text(`今日共 ${this.medicationToday.totalCount} 项，已服 ${this.medicationToday.completedCount} 项。`)
-            .fontSize(TypeSize.meta)
-            .lineHeight(TypeLine.meta)
-            .fontColor($r('app.color.text_secondary'))
+          .fontFamily(INK)
+          .fontSize(Math.min(this.viewportWidth * 0.061, 82)).fontColor($r('app.color.brand_ink'))
+          .margin({ top: 12, bottom: 12 })
+        Text(this.medicationToday.pendingCount > 0 ? '还有 ' + this.medicationToday.pendingCount + ' 项待打卡' :
+          (this.medicationToday.totalCount ? '今天的清单已处理' : '记录每天的用药'))
+          .fontFamily(INK)
+          .fontSize(20).fontColor($r('app.color.text_secondary'))
+        Image($r('app.media.ink_scene')).width('72%').height('32%').objectFit(ImageFit.Contain)
+          .margin({ top: 18 })
+        Blank()
+        Row() {
+          this.navButtons()
+        }.width('86%').justifyContent(FlexAlign.SpaceBetween)
+      } else {
+        if (this.destination === 0 && this.viewportWidth >= 720) {
+          this.foldButton()
+        }
+        Blank()
+        this.navButtons()
+        Blank()
+        this.themeButton()
+      }
+    }
+    .height('100%').width('100%')
+    .padding({ top: 16, bottom: 22 })
+  }
+
+  @Builder
+  action(label: string, run: () => void, primary: boolean = true) {
+    Button(label)
+      .fontFamily(INK)
+      .fontSize(19)
+      .height(48).padding({ left: 22, right: 22 })
+      .backgroundColor(primary ? $r('app.color.brand') : Color.Transparent)
+      .fontColor(primary ? $r('app.color.on_brand') : $r('app.color.brand_ink'))
+      .onClick(run)
+  }
+
+  @Builder
+  dose(item: MedicationDayItem) {
+    Column({ space: 10 }) {
+      Text(item.text)
+        .fontFamily(INK)
+        .fontSize(26).fontColor($r('app.color.text_primary')).textAlign(TextAlign.Center)
+      Row() {
+        if (item.status === MedicationCheckStatus.PENDING) {
+          this.action('完成打卡', () => { this.checkIn(item, MedicationCheckStatus.TAKEN); })
+          if (this.skipId === item.id) {
+            this.action('今日跳过', () => { this.checkIn(item, MedicationCheckStatus.SKIPPED); }, false)
+          } else {
+            Button('…')
+              .fontFamily(INK)
+              .fontSize(24).width(48).height(48).fontColor($r('app.color.brand_ink'))
+              .backgroundColor(Color.Transparent).accessibilityText('更多操作')
+              .onClick(() => { this.skipId = item.id; })
+          }
         } else {
-          Text('今天的用药已完成')
-            .fontSize(TypeSize.body)
-            .lineHeight(TypeLine.body)
-            .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.success'))
-          Text(`今日 ${this.medicationToday.totalCount} 项，\n都已好好记录。`)
-            .fontSize(TypeSize.meta)
-            .lineHeight(TypeLine.meta)
-            .fontColor($r('app.color.text_secondary'))
+          Text(item.status === MedicationCheckStatus.TAKEN ? '已打卡' : '今日已跳过')
+            .fontFamily(INK)
+            .fontSize(19).fontColor($r('app.color.text_secondary'))
+          this.action('撤销', () => { this.checkIn(item, MedicationCheckStatus.PENDING); }, false)
         }
-      }
-      .alignItems(HorizontalAlign.Start)
-      .layoutWeight(1)
-
-      Button(this.summaryActionLabel())
-        .fontSize(TypeSize.body)
-        .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.on_secondary'))
-        .height(LayoutSize.minTouch)
-        .padding({ left: Space.md, right: Space.md })
-        .borderRadius(Radius.md)
-        .backgroundColor($r('app.color.secondary'))
-        .enabled(this.medicationLoaded)
-        .onClick(() => {
-          this.summaryAction();
-        })
+      }.enabled(!this.busy)
     }
-    .width('100%')
-    .padding(Space.lg)
-    .borderRadius(Radius.lg)
-    .backgroundColor($r('app.color.surface'))
+  }
+
+  private clockSize(): number {
+    return Math.min(390, this.viewportWidth * (this.expanded() ? 0.43 : 0.67));
+  }
+
+  private displayedMinutes(): number {
+    return this.medicationToday.plans.length && !this.medicationLoadFailed ?
+      this.currentPlan().timeMinutes : this.nowMinutes;
   }
 
   @Builder
-  notifyBanner() {
-    Row({ space: Space.xs }) {
-      Text('通知未开启，到期提醒暂时不会响起。')
-        .fontSize(TypeSize.meta)
-        .lineHeight(TypeLine.meta)
-        .fontColor($r('app.color.text_primary'))
-        .layoutWeight(1)
-      Button($r('app.string.go_enable'))
-        .fontSize(TypeSize.body)
-        .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.on_brand'))
-        .height(LayoutSize.minTouch)
-        .padding({ left: Space.sm, right: Space.sm })
-        .borderRadius(Radius.sm)
-        .backgroundColor($r('app.color.brand'))
-        .onClick(() => {
-          this.openSettings();
-        })
-    }
-    .width('100%')
-    .padding({ left: Space.md, right: Space.xs, top: Space.xs, bottom: Space.xs })
-    .borderRadius(Radius.md)
-    .border({ width: 1, color: $r('app.color.warning_border') })
-    .backgroundColor($r('app.color.warning_bg'))
-    .transition(TransitionEffect.OPACITY.animation({ duration: MotionDuration.short }))
+  face() {
+    Stack() {
+      Image(this.displayedMinutes() < 360 || this.displayedMinutes() >= 1080 ? $r('app.media.ink_20') :
+        (this.displayedMinutes() < 660 ? $r('app.media.ink_08') : $r('app.media.ink_12')))
+        .width('100%').height('100%').objectFit(ImageFit.Contain)
+      Text(formatMedicationTime(this.displayedMinutes()))
+        .fontFamily(INK)
+        .fontSize(this.clockSize() * 0.166).fontColor($r('app.color.brand_ink'))
+        .offset({ y: this.clockSize() * 0.04 }).maxLines(1)
+    }.width(this.clockSize()).height(this.clockSize() * 0.9)
   }
 
   @Builder
-  tabs() {
-    Row({ space: Space.xs }) {
-      this.tab($r('app.string.tab_unhandled'), 0)
-      this.tab($r('app.string.tab_handled'), 1)
-    }
-    .width('100%')
-    .border({ width: { bottom: 1 }, color: $r('app.color.divider') })
-  }
-
-  @Builder
-  tab(label: ResourceStr, index: number) {
-    Column({ space: Space.xs }) {
-      Text(label)
-        .fontSize(TypeSize.body)
-        .lineHeight(TypeLine.body)
-        .fontWeight(this.activeTab === index ? FontWeight.Medium : FontWeight.Normal)
-        .fontColor(this.activeTab === index ? $r('app.color.text_primary') : $r('app.color.text_secondary'))
-      Row()
-        .width(this.activeTab === index ? 28 : 0)
-        .height(3)
-        .borderRadius(2)
-        .backgroundColor($r('app.color.brand_ink'))
-    }
-    .height(LayoutSize.minTouch)
-    .justifyContent(FlexAlign.Center)
-    .padding({ left: Space.md, right: Space.md })
-    .onClick(() => {
-      this.activeTab = index;
-    })
-  }
-
-  @Builder
-  unhandledList() {
-    List({ space: Space.lg }) {
-      this.section($r('app.string.expiring_count_label'), MedicineStatus.EXPIRING)
-      this.section($r('app.string.expired_count_label'), MedicineStatus.EXPIRED)
-      this.section($r('app.string.normal_label'), MedicineStatus.NORMAL)
-    }
-    .width('100%')
-    .layoutWeight(1)
-    .padding({ left: this.homeMargin(), right: this.homeMargin(), top: Space.lg, bottom: Space.xl })
-    .scrollBar(BarState.Off)
-  }
-
-  @Builder
-  section(label: ResourceStr, status: MedicineStatus) {
-    if (this.byStatus(status).length > 0) {
-      ListItem() {
-        Column({ space: Space.sm }) {
-          Row({ space: Space.xs }) {
-            Text(label)
-              .fontSize(TypeSize.section)
-              .lineHeight(TypeLine.section)
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.text_primary'))
-            Text('· ' + this.byStatus(status).length.toString())
-              .fontSize(TypeSize.meta)
-              .lineHeight(TypeLine.meta)
+  todayPage() {
+    Scroll() {
+      Column({ space: 12 }) {
+        if (!this.notificationEnabled) {
+          this.action('通知未开启，去设置', () => { this.openSettings(); }, false)
+        }
+        if (this.medicationLoadFailed || !this.medicationLoaded || !this.medicationToday.plans.length) {
+          Text(this.medicationLoadFailed ? '暂时无法读取计划' : '还没有用药计划')
+            .fontFamily(INK)
+            .fontSize(36).fontColor($r('app.color.brand_ink'))
+          this.face()
+          if (!this.medicationLoaded) {
+            Text('读取中')
+              .fontFamily(INK)
               .fontColor($r('app.color.text_secondary'))
+          } else if (this.medicationLoadFailed) {
+            this.action('重新读取', () => { this.loadMedicationToday(); })
+          } else {
+            this.action('制定计划', () => { this.openRoot('EditMedication', new MedicationRouteParam(0)); })
           }
-          .width('100%')
-          .alignItems(VerticalAlign.Center)
-
-          Column() {
-            ForEach(this.byStatus(status), (item: Medicine, index: number) => {
-              this.itemRow(item, true)
-              if (index < this.byStatus(status).length - 1) {
-                Divider()
-                  .strokeWidth(1)
-                  .color($r('app.color.divider'))
-                  .margin({ left: Space.md, right: Space.md })
-              }
-            }, (item: Medicine) => this.rowKey(item))
-          }
-          .width('100%')
-          .borderRadius(Radius.lg)
-          .backgroundColor($r('app.color.surface'))
-          .clip(true)
+        } else {
+          Text(this.currentPlan().name)
+            .fontFamily(INK)
+            .fontSize(30).fontColor($r('app.color.brand_ink'))
+          this.face()
+          ForEach(this.currentPlan().items, (item: MedicationDayItem) => {
+            this.dose(item)
+          }, (item: MedicationDayItem) => JSON.stringify(item))
+          Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Center }) {
+            ForEach(this.medicationToday.plans, (plan: MedicationDayPlan) => {
+              Button(formatMedicationTime(plan.timeMinutes) + (plan.completed ? ' 已处理' : ''))
+                .fontFamily(INK)
+                .fontSize(18).height(48).fontColor($r('app.color.brand_ink'))
+                .backgroundColor(plan.id === this.currentPlan().id ? $r('app.color.brand_subtle') : Color.Transparent)
+                .onClick(() => {
+                  this.skipId = -1;
+                  this.selectedPlan = plan.id;
+                })
+            }, (plan: MedicationDayPlan) => plan.id + ':' + plan.timeMinutes + ':' + plan.completed)
+          }.width('100%')
         }
-        .width('100%')
+      }.width('100%').padding(20)
+    }.width('100%').height('100%').scrollBar(BarState.Off)
+  }
+
+  private visibleMedicines(): Medicine[] {
+    if (this.activeTab === 4) {
+      return this.handled;
+    }
+    if (this.activeTab === 0) {
+      return this.unhandled.concat(this.handled);
+    }
+    return this.unhandled.filter((m: Medicine) =>
+      statusText(this.shelfStatus(m)) === this.filters[this.activeTab]);
+  }
+
+  private shelfStatus(m: Medicine, today: number = todayEpochDay()): MedicineStatus {
+    const left = diffDays(m.expiryDay, today);
+    return left < 0 ? MedicineStatus.EXPIRED :
+      (left <= ReminderSettingsService.get().advanceDays ? MedicineStatus.EXPIRING : MedicineStatus.NORMAL);
+  }
+
+  private async changeHandled(m: Medicine): Promise<void> {
+    if (this.busy) {
+      return;
+    }
+    this.busy = true;
+    try {
+      if (!m.handled) {
+        await ReminderService.cancelFor(m);
       }
+      await MedicineService.setHandled(m.id, !m.handled);
+      this.detailId = -1;
+      await this.loadData();
+      showNote('状态已更新');
+    } catch (err) {
+      showNote('未能更新，请重试');
+    } finally {
+      this.busy = false;
     }
   }
 
   @Builder
-  handledList() {
-    List() {
-      ListItem() {
-        Column() {
-          ForEach(this.handled, (item: Medicine, index: number) => {
-            this.itemRow(item, false)
-            if (index < this.handled.length - 1) {
-              Divider()
-                .strokeWidth(1)
-                .color($r('app.color.divider'))
-                .margin({ left: Space.md, right: Space.md })
-            }
-          }, (item: Medicine) => this.rowKey(item))
-        }
-        .width('100%')
-        .borderRadius(Radius.lg)
-        .backgroundColor($r('app.color.surface'))
-        .clip(true)
+  medicineCard(m: Medicine) {
+    Column({ space: 10 }) {
+      Image(packageArt(m.packageType)).width('100%').height(184).padding(18)
+        .objectFit(ImageFit.Contain)
+        .backgroundColor($r('app.color.brand_subtle'))
+        .borderRadius({ topLeft: 140, topRight: 140 })
+      Text(m.name)
+        .fontFamily(INK)
+        .fontSize(27).fontColor($r('app.color.brand_ink')).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+      Text((m.handled ? '已处理' : countdownDisplay(diffDays(m.expiryDay))) + '　' + formatEpochDay(m.expiryDay))
+        .fontFamily(INK)
+        .fontSize(17).fontColor(m.handled ? $r('app.color.text_secondary') : this.statusColor(this.shelfStatus(m)))
+      if (!m.handled && this.missingReminder(m)) {
+        Text('未建提醒')
+          .fontFamily(INK)
+          .fontSize(16).fontColor($r('app.color.warning'))
       }
     }
-    .width('100%')
-    .layoutWeight(1)
-    .padding({ left: this.homeMargin(), right: this.homeMargin(), top: Space.lg, bottom: Space.xl })
-    .scrollBar(BarState.Off)
+    .width('100%').padding(10)
+    .onClick(() => { this.detailId = m.id; })
   }
 
   @Builder
-  itemRow(item: Medicine, isUnhandled: boolean) {
-    Row({ space: Space.sm }) {
-      Column({ space: Space.xs }) {
-        Text(item.name)
-          .fontSize(TypeSize.cardTitle)
-          .lineHeight(TypeLine.cardTitle)
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.text_primary'))
-          .width('100%')
-        if (item.spec.length > 0) {
-          Text('规格 ' + item.spec)
-            .fontSize(TypeSize.meta)
-            .lineHeight(TypeLine.meta)
-            .fontColor($r('app.color.text_secondary'))
-            .width('100%')
-        }
-        Row({ space: Space.xs }) {
-          Row({ space: 3 }) {
-            Text(this.statusMark(statusOf(item.expiryDay)))
-              .fontSize(TypeSize.caption)
-              .lineHeight(TypeLine.caption)
-              .fontWeight(FontWeight.Bold)
-              .fontColor(this.statusColor(statusOf(item.expiryDay)))
-            Text(statusText(statusOf(item.expiryDay)))
-              .fontSize(TypeSize.label)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(this.statusColor(statusOf(item.expiryDay)))
-          }
-          .padding({ left: Space.xs, right: Space.xs, top: 3, bottom: 3 })
-          .borderRadius(Radius.xs)
-          .backgroundColor(this.statusBackground(statusOf(item.expiryDay)))
-
-          if (this.missingReminder(item)) {
-            Text($r('app.string.not_built_warning'))
-              .fontSize(TypeSize.caption)
-              .lineHeight(TypeLine.caption)
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.warning'))
-              .padding({ left: Space.xs, right: Space.xs, top: 3, bottom: 3 })
-              .borderRadius(Radius.xs)
-              .border({ width: 1, color: $r('app.color.warning_border') })
-          }
-        }
-        Text(`到期 ${formatEpochDay(item.expiryDay)} · ${countdownDisplay(diffDays(item.expiryDay))}`)
-          .fontSize(TypeSize.meta)
-          .lineHeight(TypeLine.meta)
-          .fontColor($r('app.color.text_secondary'))
-          .width('100%')
-      }
-      .alignItems(HorizontalAlign.Start)
-      .layoutWeight(1)
-
-      if (isUnhandled) {
-        Button($r('app.string.buy_new'))
-          .fontSize(TypeSize.meta)
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.on_secondary'))
-          .height(LayoutSize.minSmallTarget)
-          .padding({ left: Space.sm, right: Space.sm })
-          .borderRadius(Radius.sm)
-          .backgroundColor($r('app.color.secondary'))
-          .onClick(() => {
-            this.markHandled(item);
-          })
-      }
-    }
-    .width('100%')
-    .padding({ left: Space.md, right: Space.md, top: Space.lg, bottom: Space.lg })
-    .backgroundColor(this.selectedId === item.id ? $r('app.color.brand_subtle') :
-      (this.pressedId === item.id ? $r('app.color.surface_muted') : Color.Transparent))
-    .onTouch((event: TouchEvent) => {
-      if (event.type === TouchType.Down) {
-        this.pressedId = item.id;
-      } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
-        if (this.pressedId === item.id) {
-          this.pressedId = 0;
-        }
-      }
-    })
-    .onClick(() => {
-      this.openEdit(item.id);
-    })
+  medicineDetails(m: Medicine) {
+    Column({ space: 16 }) {
+      this.action('返回药箱', () => { this.detailId = -1; }, false)
+      Image(packageArt(m.packageType)).width(180).height(170).objectFit(ImageFit.Contain)
+      Text(m.name)
+        .fontFamily(INK)
+        .fontSize(32).fontColor($r('app.color.brand_ink'))
+      Text('有效期至　' + formatEpochDay(m.expiryDay))
+        .fontFamily(INK)
+        .fontSize(21).fontColor($r('app.color.text_primary'))
+      Text('规格　' + (m.spec || '—') + '　数量　' + m.quantity + '\n批号　' + (m.batchNo || '—'))
+        .fontFamily(INK)
+        .fontSize(19).fontColor($r('app.color.text_secondary'))
+      this.action('编辑药品', () => { this.openEdit(m.id); })
+      this.action(m.handled ? '恢复为未处理' : '标记已购新药', () => { this.changeHandled(m); }, false)
+    }.width('100%')
   }
 
   @Builder
-  emptyState(isUnhandled: boolean) {
-    Column({ space: Space.sm }) {
-      Text(isUnhandled ? '还没有要处理的药品' : '还没有已处理的药品')
-        .fontSize(TypeSize.section)
-        .lineHeight(TypeLine.section)
-        .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.text_primary'))
-        .textAlign(TextAlign.Center)
-      Text(isUnhandled ? '记录家里的药品和到期日，快到期的会放在这里提醒你。' :
-        '把已经买好新药的药品标记为「已购新药」，它们会收在这里。')
-        .fontSize(TypeSize.body)
-        .lineHeight(TypeLine.body)
-        .fontColor($r('app.color.text_secondary'))
-        .textAlign(TextAlign.Center)
-      if (isUnhandled) {
-        Button($r('app.string.new_medicine'))
-          .fontSize(TypeSize.body)
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.on_brand'))
-          .height(52)
-          .padding({ left: Space.lg, right: Space.lg })
-          .borderRadius(Radius.md)
-          .backgroundColor($r('app.color.brand'))
-          .margin({ top: Space.sm })
-          .onClick(() => {
-            this.openEdit(0);
-          })
-      }
-    }
-    .width('100%')
-    .layoutWeight(1)
-    .justifyContent(FlexAlign.Center)
-    .alignItems(HorizontalAlign.Center)
-    .padding({ left: Space.xl, right: Space.xl, bottom: Space.xxxxl })
-    .transition(TransitionEffect.OPACITY.animation({ duration: MotionDuration.short }))
+  cabinet() {
+    Scroll() {
+      Column({ space: 18 }) {
+        if (this.detailId > 0 && this.visibleMedicines().some((m: Medicine) => m.id === this.detailId)) {
+          ForEach(this.visibleMedicines().filter((m: Medicine) => m.id === this.detailId), (m: Medicine) => {
+            this.medicineDetails(m)
+          }, (m: Medicine) => JSON.stringify(m))
+        } else {
+          Row() {
+            Text('我的药箱')
+              .fontFamily(INK)
+              .fontSize(40).fontColor($r('app.color.brand_ink'))
+            Blank()
+            this.action('新增药品', () => { this.openEdit(0); })
+          }.width('100%')
+          Flex({ wrap: FlexWrap.Wrap }) {
+            ForEach(this.filters, (name: string, i: number) => {
+              Button(name)
+                .fontFamily(INK)
+                .fontSize(18).fontColor($r('app.color.brand_ink')).height(46)
+                .backgroundColor(i === this.activeTab ? $r('app.color.brand_subtle') : Color.Transparent)
+                .onClick(() => { this.activeTab = i; })
+            }, (label: string) => label)
+          }
+          if (this.visibleMedicines().length === 0) {
+            Image($r('app.media.ink_scene')).width('50%').height(210).objectFit(ImageFit.Contain)
+            Text('这里暂无药品')
+              .fontFamily(INK)
+              .fontSize(24).fontColor($r('app.color.text_secondary'))
+          }
+          Flex({ wrap: FlexWrap.Wrap }) {
+            ForEach(this.visibleMedicines(), (m: Medicine) => {
+              Column() {
+                this.medicineCard(m)
+              }.width(this.viewportWidth >= 900 ? '33.33%' : (this.viewportWidth >= 630 ? '50%' : '100%'))
+            }, (m: Medicine) => JSON.stringify(m) + ReminderSettingsService.get().advanceDays)
+          }
+        }
+      }.width('100%').padding(this.viewportWidth > 800 ? 44 : 18)
+    }.width('100%').height('100%').align(Alignment.Top)
   }
 
   build() {
-    Row() {
-      Navigation(this.pathStack) {
-        this.homeContent()
+    Stack({ alignContent: Alignment.Bottom }) {
+      Row() {
+        this.sidebar()
+        Navigation(this.pathStack) {
+          if (this.root === 2) {
+            this.cabinet()
+          } else {
+            this.todayPage()
+          }
+        }
+        .mode(NavigationMode.Stack)
+        .hideTitleBar(true)
+        .navDestination(this.PageMap)
+        .onNavBarStateChange((shown: boolean) => {
+          if (shown && this.pathStack.size() === 0) {
+            this.destination = this.root;
+          }
+        })
+        .layoutWeight(1)
+        .height('100%')
+        .backgroundColor($r('app.color.canvas'))
       }
-      .mode(NavigationMode.Auto)
-      .navBarWidth('344vp')
-      .hideTitleBar(true)
-      .navDestination(this.PageMap)
-      .width('100%')
-      .height('100%')
-      .constraintSize({ maxWidth: 1440 })
+      .width('100%').height('100%')
       .backgroundColor($r('app.color.canvas'))
-    }
-    .width('100%')
-    .height('100%')
-    .justifyContent(FlexAlign.Center)
-    .backgroundColor($r('app.color.canvas'))
-    .onAreaChange((_oldValue: Area, newValue: Area) => {
-      this.onViewportWidth(Number(newValue.width));
-    })
+      .onAreaChange((_oldValue: Area, value: Area) => { this.onViewportWidth(Number(value.width)); })
+      if (this.note !== '') {
+        Text(this.note)
+          .fontFamily(INK)
+          .fontSize(18).fontColor($r('app.color.on_brand')).backgroundColor($r('app.color.brand'))
+          .padding(14).borderRadius(20).margin({ bottom: 24 }).hitTestBehavior(HitTestMode.None)
+      }
+    }.width('100%').height('100%')
   }
 }

@@ -1,6 +1,6 @@
-@font-face{font-family:Ink;src:url(ink.woff2)}
+@font-face{font-family:Ink;src:url(../../entry/src/main/resources/rawfile/MaShanZheng.ttf)}
 *{box-sizing:border-box}
-body{--paper:#fcf8f1;--sand:#E8D9C8;--ink:#70584B;--accent:#877563;--line:#C9C6C1;--text:#402f26;--desk:#eeeae4;--warn:#954425;background:var(--desk);color:var(--text);margin:0;font:16px "Microsoft YaHei",sans-serif}
+body{--paper:#fcf8f1;--sand:#E8D9C8;--ink:#70584B;--accent:#877563;--line:#C9C6C1;--text:#402f26;--desk:#eeeae4;--warn:#954425;background:var(--desk);color:var(--text);margin:0;font:16px "Ink"}
 body.dark{--paper:#26211e;--sand:#40352e;--ink:#E8D9C8;--accent:#b9a38d;--line:#65574f;--text:#fff3e4;--desk:#171411;--warn:#ffb390;color-scheme:dark}
 button{cursor:pointer;border:0;background:none;color:inherit;font:inherit;padding:0 18px;min-height:46px;border-radius:40px;transition:background .18s}
 button:hover{background:color-mix(in srgb,var(--accent) 15%,transparent)}
@@ -15,7 +15,7 @@ header nav{background:var(--paper);border-radius:40px;padding:4px}
 .primary:hover,.active:hover,.done:hover{opacity:.88}
 main{background:var(--paper);min-height: min(800px,calc(100dvh - 108px));border-radius:28px;overflow:hidden;display:flex;flex-direction:column;position:relative;isolation:isolate}
 .bar{padding:26px 5%;gap:16px}
-.brand,.hand,h1,h2{font-family:Ink,cursive;font-weight:400;color:var(--ink)}
+.brand,.hand,h1,h2{font-family:Ink;font-weight:400;color:var(--ink)}
 .brand{font-size:33px;margin-right:auto;display:flex;align-items:center;gap:10px}
 .brand svg{width:34px}
 .tabs button{position:relative;font-size:18px}
@@ -39,7 +39,7 @@ p{line-height:1.7;margin:8px 0}
 .clock{text-align:center;position:relative;padding:0 0 3%}
 .dial{width:min(100%,650px);margin:auto;display:block;color:var(--ink)}
 
-.clock h2{font:24px "Microsoft YaHei";color:var(--text)}
+.clock h2{font:24px "Ink";color:var(--text)}
 .clock .primary{margin:16px auto 32px;padding:0 46px;min-height:54px}
 .clock nav{justify-content:center;gap:10px}
 .shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:3%}
@@ -107,7 +107,7 @@ main.today:not(.folded){grid-template-columns:var(--panel) minmax(0,1fr)}
 .rail nav button{width:56px;min-height:64px;display:grid;align-content:center;justify-items:center;gap:5px;font-size:14px;border-radius:18px}
 .rail nav button[aria-current=page]{background:var(--paper);font-weight:bold}
 .rail svg{width:23px}
-.rail sup{position:absolute;right:4px;top:2px;font:12px/18px sans-serif;min-width:18px;background:var(--warn);color:var(--paper);border-radius:50%}
+.rail sup{position:absolute;right:4px;top:2px;font:12px/18px Ink;min-width:18px;background:var(--warn);color:var(--paper);border-radius:50%}
 #theme,#fold{position:absolute;width:46px;left:calc(50% - 23px)}
 #theme{bottom:20px}
 #fold{top:20px}
@@ -126,7 +126,7 @@ main.today:not(.folded){grid-template-columns:var(--panel) minmax(0,1fr)}
 .clock{margin:auto 0;padding:36px 4%;width:100%}
 
 .period{font:30px Ink;margin:0 0 6px}
-.clock .dial{width:min(95%,48dvh,445px);min-width:min(100%,264px);margin:0 auto 16px}
+.clock .face{position:relative;container-type:inline-size;width:min(95%,48dvh,445px);min-width:min(100%,264px);margin:0 auto 16px}
 .clock h2{margin:8px 0 15px}
 .clock{padding-block:22px}
 .more{font-weight:bold;letter-spacing:3px;font-size:20px;color:var(--ink)}
@@ -150,3 +150,5 @@ main.today:not(.folded){grid-template-columns:var(--panel) minmax(0,1fr)}
 }
 @media(max-height:550px){.rail nav{position:static}}
 @media(prefers-reduced-motion:reduce){main{transition:none}}
+.face time{position:absolute;top:54%;left:50%;transform:translate(-50%,-50%);color:var(--ink);font-size:17cqw;white-space:nowrap}
+body,body *:not(svg),input::placeholder,textarea::placeholder,button,input,select,textarea,input::-webkit-datetime-edit{font-family:Ink!important;font-weight:400!important}

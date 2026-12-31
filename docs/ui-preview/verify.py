@@ -26,9 +26,10 @@ with sync_playwright() as pw:
 
     page.evaluate("Promise.all(document.getAnimations().map(a=>a.finished))")
     check_nav(True)
-    for slot in ["08:00 · 已处理", "20:00", "12:30"]:
+    for slot in ["08:00 / 已处理", "20:00", "12:30"]:
         click(slot)
         assert page.get_by_role("img", name=slot[:5]).is_visible()
+        assert page.locator(".face time").inner_text() == slot[:5]
     assert page.evaluate("""() => ['04:59','06:37','12:18','23:46'].every(t=>{
         const box=document.createElement('div')
         box.innerHTML=dial(t)
@@ -50,6 +51,8 @@ with sync_playwright() as pw:
             for title in ["今日", "计划", "药箱", "设置"]:
                 click(title)
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                assert page.evaluate("""[...document.querySelectorAll('button,input,label,textarea,time,span,h1,h2,p')]
+                  .every(node => getComputedStyle(node).fontFamily === 'Ink')""")
             page.locator("#theme").click()
 
     click("今日")
@@ -96,7 +99,7 @@ with sync_playwright() as pw:
     click("保存设置")
     click("今日")
     click("展开今日用药")
-    click("通知未开启 · 去设置")
+    click("通知未开启 / 去设置")
     assert not page.is_checked("[name=notify]")
     click("药箱")
     click("即将过期")

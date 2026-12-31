@@ -7,6 +7,7 @@ export class MedicineService {
     const m = new Medicine();
     m.id = rs.getLong(rs.getColumnIndex('id'));
     m.name = rs.getString(rs.getColumnIndex('name'));
+    m.packageType = rs.getLong(rs.getColumnIndex('package_type'));
     m.spec = rs.getString(rs.getColumnIndex('spec'));
     m.quantity = rs.getLong(rs.getColumnIndex('quantity'));
     m.batchNo = rs.getString(rs.getColumnIndex('batch_no'));
@@ -54,6 +55,7 @@ export class MedicineService {
     const now = Date.now();
     const bucket: relationalStore.ValuesBucket = {
       'name': m.name,
+      'package_type': m.packageType,
       'spec': m.spec,
       'quantity': m.quantity,
       'batch_no': m.batchNo,
