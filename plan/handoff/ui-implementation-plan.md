@@ -1,3 +1,12 @@
+# 手绘界面实施交接
+
+原生界面已落地（`7dce293`、`63b9175`）。当前依据为 [设计语言](../../docs/design-language.md) 和 [交互说明](../../docs/design/ui-ux-design.md)。入口在 `pages/Index.ets`，其余页面共用 `components/InkHeader.ets`。调试构建和回归命令见 [AGENTS.md](../../AGENTS.md)。
+
+---
+
+<details>
+<summary>历史方案（仅供追溯，以下状态和验收要求已失效）</summary>
+
 # 后续计划：把 UI/UX 方案落地为 ArkUI 实现
 
 - 状态：待启动（等用户确认后再执行）
@@ -35,3 +44,5 @@ P4 验证：模拟器 + MatePad 真机 + 手机，触摸 / 键鼠 / 读屏 / 性
 - `@ohos.router` → `Navigation + NavPathStack` 迁移涉及 wantAgent 直达编辑页，需回归。
 - 600vp 断点与 `NavigationMode.Auto` 实际行为需在 API 26 上核验后再固化。
 - 大字体与深色模式的对比度需用真机截图核验。
+
+</details>

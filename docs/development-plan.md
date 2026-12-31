@@ -1,3 +1,24 @@
+# 药期提醒 · 开发进度
+
+截至 2026-12-31，配置版本 1.0.2，HarmonyOS 7（SDK 26.0.0），仅声明平板。参见 [工程入口](../AGENTS.md)、[界面交接](../plan/handoff/ui-implementation-plan.md)。
+
+| 提交 | 已完成 | 验证范围 |
+|---|---|---|
+| `7dce293` | 手绘主题、完整字体、可折叠侧栏、晨昏时钟、药品包装选择 | MatePad 11.5 明暗主题、表单与空状态 |
+| `63b9175` | 统一返回控件，修复药箱层级，增加转场，调整导航间距 | [真机记录](../plan/handoff/ui-device-verification-plan.md) |
+| `4e0c076` | 合并今日计划、条目与打卡读取 | 本地构建、80 项 ArkTS 和 18 项 Python 测试通过。静态检查 0 错误、12 条提示 |
+
+## 数据与提醒
+
+- 药品及计划使用本地关系数据库。旧药品表按需补充 `package_type`，默认瓶装。隐私同意后才申请通知权限。代理提醒权益、实际送达和跳转需分开验证。
+- [今日清单查询](../entry/src/main/ets/service/MedicationService.ets) 按计划时间、计划 ID、条目位置、条目 ID 排序。条目软删除条件和打卡日期条件留在 `LEFT JOIN` 内，保留空计划和未打卡条目。跳过计入已处理，空计划不算完成。
+- [等价性回归](../scripts/test_daily_read.py) 使用内存 SQLite。20 个计划、600 个条目时，单次读取由 22 次查询降至 1 次。此结果仅代表查询次数，尚无真机耗时数据。
+
+---
+
+<details>
+<summary>历史方案（仅供追溯，以下状态和验收要求已失效）</summary>
+
 # 药品过期提醒应用（HarmonyOS 7 平板）开发文档
 
 - 文档状态：待对齐（带「待确认」标记的为我的默认方案，需要你确认后替换）
@@ -258,3 +279,5 @@ CREATE INDEX IF NOT EXISTS idx_medicine_handled ON medicine(handled);
 - 栅格布局 GridRow：https://developer.huawei.com/consumer/cn/doc/HarmonyOS-references/ts-container-gridrow
 - 系统色彩规范：https://developer.huawei.com/consumer/cn/doc/doccenter-ux-design/color-0000001776857164
 - HarmonyOS 7（API 26.0.0）升级适配：https://developer.huawei.com/consumer/cn/doc/doccenter-release-notes/upgrade-adaptation
+
+</details>

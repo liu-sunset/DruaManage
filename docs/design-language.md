@@ -1,3 +1,32 @@
+# 药期提醒 · 手绘设计规范
+
+现行版本以原生 ArkUI 为准。参见 [页面与交互](design/ui-ux-design.md)、[交互原型](ui-preview/index.html)。
+
+## 字体与线条
+
+- 应用文字统一使用 Ma Shan Zheng，包含时钟数字、标题、按钮、表单值、占位文字、选择器三种状态、提示和确认操作。系统权限窗口与系统栏由鸿蒙绘制。
+- 在 `Index.aboutToAppear` 注册 [完整字体](../entry/src/main/resources/rawfile/MaShanZheng.ttf)。引用 `theme/Ink.ets` 的 `INK`，随包保留 [OFL 许可](../entry/src/main/resources/rawfile/OFL.txt)。新文案检查缺字，图标用图形资源。
+- 双铃闹钟、药瓶和导航图标使用 `resources/{base,dark}/media/ink_*`。返回箭头使用 `ink_back.svg`，随 `brand_ink` 着色。
+
+## 浅色与深色
+
+| 用途 | 资源名 | 浅色 | 深色 |
+|---|---|---|---|
+| 画布 | `canvas` | #FCF8F1 | #26211E |
+| 手账与药品插画底 | `brand_subtle` | #E8D9C8 | #40352E |
+| 主按钮与强调文字 | `brand`、`brand_ink` | #70584B | #E8D9C8 |
+| 主按钮文字 | `on_brand` | #FCF8F1 | #33271F |
+| 正文 | `text_primary` | #402F26 | #FFF3E4 |
+| 控件边框 | `control_border` | #877563 | #B9A38D |
+| 分隔线 | `divider` | #C9C6C1 | #65574F |
+
+颜色来自 [浅色资源](../entry/src/main/resources/base/element/color.json) 和 [深色资源](../entry/src/main/resources/dark/element/color.json)。修改时同步 `ThemePalette.test.ets` 的对比度断言和浏览器预览。背景延伸至系统栏，交互区域保留安全区。
+
+---
+
+<details>
+<summary>历史方案（仅供追溯，以下状态和验收要求已失效）</summary>
+
 # 药期提醒 · 设计语言规范
 
 > **晴空云纱 · 烟蓝石墨**
@@ -513,3 +542,5 @@
 - [HarmonyOS 7（API 26）新能力一览](https://developer.huawei.com/consumer/cn/information/news/672547571d37483396004638e9486064)
 
 变更原则：若后续真机证据与规范冲突，先记录证据与影响面，再修改对应章节和版本；不静默偏离。官方平台事实更新（例如目标 API、默认开启范围或材质 API）应更新 H1 依据和待验证项。House Style 的颜色、字体尺寸、圆角、布局选择可在设计评审后迭代，但安全对比、状态真实性和“纸面为主、光感克制”的产品立场不应随意推翻。
+
+</details>
