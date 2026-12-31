@@ -7,12 +7,17 @@ local.properties
 .env
 .env.*
 !.env.example
+!.env.template
 .npmrc
 .ohpmrc
 .ohos/
 
 # HarmonyOS signing material
 .release-signing/
+.debug-signing/
+*.pfx
+*.key
+*.pem
 *.p12
 *.cer
 *.csr
@@ -28,7 +33,7 @@ build/
 .preview/
 .cxx/
 .test/
-test/
+# Plain test/ directories contain ArkTS unit and device test sources.
 .appanalyzer/
 .clangd/
 .clang-format/
@@ -40,6 +45,16 @@ test/
 .dsh-acl-recovery/
 .mnemon/
 
+# Python verification scripts
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
 # Build packages
 *.hap
 *.app
@@ -50,6 +65,7 @@ test/
 *.log
 *.tmp
 *.swp
+*.swo
 *~
 
 # Operating system files

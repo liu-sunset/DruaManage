@@ -2,6 +2,7 @@
 
 import json
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -68,6 +69,22 @@ class ReleaseReadinessTest(unittest.TestCase):
     def test_local_release_material_cannot_be_committed(self) -> None:
         ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
         self.assertIn(".release-signing/", ignored)
+
+    def test_git_ignores_generated_files_but_keeps_test_sources(self) -> None:
+        ignored = [
+            "entry/.test/report.xml", "entry/build/debug/output.hap",
+            ".debug-signing/profile.json", "local.key", "signing.pfx",
+            ".env.local", "scripts/__pycache__/check.pyc", ".venv/pyvenv.cfg",
+        ]
+        tracked = [
+            "entry/src/test/New.test.ets", "entry/src/ohosTest/ets/test/New.test.ets",
+            "oh-package-lock.json5", ".env.example", ".env.template",
+        ]
+        result = subprocess.run(
+            ["git", "check-ignore", "--no-index", "--", *ignored, *tracked], cwd=ROOT,
+            text=True, capture_output=True, check=True,
+        )
+        self.assertEqual(result.stdout.splitlines(), ignored)
 
 
 if __name__ == "__main__":
