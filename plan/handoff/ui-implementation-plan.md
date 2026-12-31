@@ -1,6 +1,6 @@
 # 手绘界面实施交接
 
-原生界面已落地（`7dce293`、`63b9175`）。当前依据为 [设计语言](../../docs/design-language.md) 和 [交互说明](../../docs/design/ui-ux-design.md)。入口在 `pages/Index.ets`，其余页面共用 `components/InkHeader.ets`。调试构建和回归命令见 [AGENTS.md](../../AGENTS.md)。
+原生界面已落地（`7dce293`、`63b9175`）。当前依据为 [UI/UX 设计规范](../../docs/design/ui-ux-design.md)。入口在 `pages/Index.ets`，其余页面共用 `components/InkHeader.ets`。调试构建和回归命令见 [AGENTS.md](../../AGENTS.md)。
 
 ---
 

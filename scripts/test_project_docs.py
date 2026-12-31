@@ -18,7 +18,7 @@ class ProjectDocsTest(unittest.TestCase):
                     self.assertTrue((file.parent / link.split("#")[0]).exists(), (file, link))
 
     def test_documented_colors_match_both_themes(self):
-        doc = (ROOT / "docs/design-language.md").read_text(encoding="utf8").split("<details>")[0]
+        doc = (ROOT / "docs/design/ui-ux-design.md").read_text(encoding="utf8").split("<details>")[0]
         rows = re.findall(r"\| (`[^|]+) \| (#[A-F0-9]{6}) \| (#[A-F0-9]{6}) \|", doc)
         self.assertTrue(rows)
         for index, mode in enumerate(["base", "dark"], 1):

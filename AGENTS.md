@@ -1,6 +1,6 @@
 # 药期提醒（DruaManage）
 
-HarmonyOS 平板应用，ArkTS + ArkUI，单模块 `entry`。当前配置版本 1.0.2，仅声明 `tablet`。开发进度见 [开发记录](docs/development-plan.md)，界面改动先看 [设计规范](docs/design-language.md) 和 [页面交互](docs/design/ui-ux-design.md)。
+HarmonyOS 平板应用，ArkTS + ArkUI，单模块 `entry`。当前配置版本 1.0.2，仅声明 `tablet`。界面改动见 [UI/UX 设计规范](docs/design/ui-ux-design.md)。
 
 ## 开发进度与代码入口
 
@@ -10,7 +10,7 @@ HarmonyOS 平板应用，ArkTS + ArkUI，单模块 `entry`。当前配置版本 
 - **用药计划**已支持每日重复提醒、今日打卡和撤销。看 `EditMedication`、`TodayMedication`、`MedicationService`、`MedicationReminderService`。两条业务线共用 `db/DbHelper.ets` 管理本地关系数据库。
 - **手绘界面**采用可折叠手账侧栏、晨昏闹钟和药箱。原生与 [浏览器预览](docs/ui-preview/index.html) 共用 `rawfile/MaShanZheng.ttf`（OFL），所有应用文字使用 `theme/Ink.ets` 的 `INK`，勿漏按钮、占位符和选择器。
 - **导航与性能**：手绘返回统一用 `components/InkHeader.ets`。`MedicationService.getToday` 一次查询读取当天清单，保留空计划、未打卡条目及排序。
-- **验证边界**：MatePad 11.5 已验证手绘界面和导航（`63b9175`）。后续查询优化（`4e0c076`）仅完成本地验证。[真机记录](plan/handoff/ui-device-verification-plan.md) 列出未覆盖项。
+- **验证边界**：MatePad 11.5 已验证手绘界面和导航（`63b9175`）。后续查询优化（`4e0c076`）仅完成本地验证。
 
 ## 开发与验证
 
