@@ -51,8 +51,8 @@ class ReleaseReadinessTest(unittest.TestCase):
     def test_default_product_uses_named_release_signing_config(self) -> None:
         profile = read_json5_object(ROOT / "build-profile.json5")
         configs = profile["app"]["signingConfigs"]
-        self.assertEqual([config["name"] for config in configs], ["release"])
-        config = configs[0]
+        self.assertCountEqual([config["name"] for config in configs], ["release", "debug"])
+        config = next(item for item in configs if item["name"] == "release")
         self.assertEqual(config["type"], "HarmonyOS")
         material = config["material"]
         self.assertEqual(material["keyAlias"], "druamanageRelease")
@@ -63,6 +63,7 @@ class ReleaseReadinessTest(unittest.TestCase):
 
         products = {item["name"]: item for item in profile["app"]["products"]}
         self.assertEqual(products["default"]["signingConfig"], "release")
+        self.assertEqual(products["debug"]["signingConfig"], "debug")
 
     def test_local_release_material_cannot_be_committed(self) -> None:
         ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
