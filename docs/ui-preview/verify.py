@@ -14,8 +14,22 @@ with sync_playwright() as pw:
     def click(label):
         page.get_by_role("button", name=label, exact=True).first.click()
 
+    def check_nav(expanded):
+        nav = page.locator(".rail nav button")
+        assert nav.count() == 4
+        first, last = nav.first.bounding_box(), nav.last.bounding_box()
+        if expanded:
+            art = page.locator("#journal .art").bounding_box()
+            assert first["y"] == last["y"] >= art["y"] + art["height"]
+        else:
+            assert first["x"] == last["x"] and first["y"] < last["y"]
+
+    page.evaluate("Promise.all(document.getAnimations().map(a=>a.finished))")
+    check_nav(True)
     click("收起今日用药")
     page.wait_for_function("document.querySelector('#journal').offsetWidth===0")
+    page.evaluate("Promise.all(document.getAnimations().map(a=>a.finished))")
+    check_nav(False)
     click("计划")
     click("今日")
     assert page.locator("#fold").get_attribute("aria-expanded") == "false"

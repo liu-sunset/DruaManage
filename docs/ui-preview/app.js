@@ -54,10 +54,11 @@ function render(){
  const label=folded?'展开今日用药':'收起今日用药'
  const count=meds.filter(m=>['即将过期','已过期'].includes(statusOf(m))).length
  app.className=(page===0?'today ':'')+(folded?'folded':'')
- app.innerHTML=`<nav class="rail" aria-label="主导航">
+ app.innerHTML=`<aside class="rail">
  ${page===0?`<button id="fold" aria-expanded="${!folded}" aria-controls="journal" aria-label="${label}" title="${label}" onclick="togglePanel()">${icon('M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2M9 4v16M16 9l-3 3 3 3')}</button>`:''}
- <div>${pages.map((s,i)=>`<button aria-label="${s}" aria-current="${i===page?'page':'false'}" title="${i===2&&count?count+' 件药品需留意':s}" onclick="go(${i})">${icon(paths[i])}${s}${i===2&&count?`<sup>${count}</sup>`:''}</button>`).join('')}</div>
- <button id="theme" onclick="toggleTheme()"></button></nav>
+ ${page===0?journal():''}
+ <nav aria-label="主导航">${pages.map((s,i)=>`<button aria-label="${s}" aria-current="${i===page?'page':'false'}" title="${i===2&&count?count+' 件药品需留意':s}" onclick="go(${i})">${icon(paths[i])}${s}${i===2&&count?`<sup>${count}</sup>`:''}</button>`).join('')}</nav>
+ <button id="theme" onclick="toggleTheme()"></button></aside>
  ${[home,agenda,cabinet,preferences][page]()}`
  updateRail()
 }
@@ -74,12 +75,15 @@ function actions(i,j){
 function skipMenu(i,j){
  modal(`<h2>${escapeText(plans[i].items[j].label)}</h2><p>跳过后，今天不再提醒这一项。</p><button class="primary" onclick="detail.close();mark(${i},${j},2)">今日跳过</button>`)
 }
-function home(){
+function journal(){
  const p=plans[selected],left=plans.reduce((n,x)=>n+pending(x),0)
- return `<aside id="journal" ${folded?'inert':''}><div><p>12 月 31 日　星期四</p><h1>今日用药</h1>
+ return `<div id="journal" ${folded?'inert':''}><div><p>12 月 31 日　星期四</p><h1>今日用药</h1>
  <p>${!p?'还没有用药计划':left?`还有 ${left} 项待打卡`:'今天的清单已处理'}</p>${art('scene')}${settings.notify?"":`<button class="link warn" onclick="go(3)">通知未开启 · 去设置</button><br>`}
- </div></aside>
- <section class="clock">${!p?emptyPlan():`<p class="period">${escapeText(p.name)}</p>
+ </div></div>`
+}
+function home(){
+ const p=plans[selected]
+ return `<section class="clock">${!p?emptyPlan():`<p class="period">${escapeText(p.name)}</p>
  ${dial(p.time)}<h1>${p.time}</h1>
  <div class="doses">${p.items.map((x,j)=>`<section><h2>${escapeText(x.label)}</h2>${actions(selected,j)}</section>`).join('')}</div>
  <nav>${plans.map((x,i)=>`<button class="${i===selected?'current':''}" onclick="selected=${i};render()">${x.time}${pending(x)?'':' · 已处理'}</button>`).join('')}</nav>`}</section>`

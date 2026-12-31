@@ -98,24 +98,31 @@ input:is([type=radio],[type=checkbox]){width:20px;min-height:20px;margin:0;accen
 output:not(:empty){position:fixed;bottom:34px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:12px 26px;border-radius:24px;pointer-events:none}
 @media(max-width:960px){.actions{gap:4px}.actions button{padding:0 12px}.journal .art{width:96%}.clock h1{margin-top:-.48em}}
 @media(max-width:700px){header{justify-content:flex-end}.bar{flex-wrap:wrap}.clock{padding:8px 0}.journal .art{width:36%;bottom:25%}.journal aside h1{font-size:36px}.journal .link{font-size:13px}article{display:block}article>:first-child{width:auto}.item{flex-wrap:wrap}.item p{width:100%;margin:0}.types .art{width:54px}.pair{flex-wrap:wrap}.pair label{min-width:124px}.content:not(.journal) h1{font-size:34px}.tabs button{padding:0 7px}.filters{font-size:14px}dialog{padding:20px}}
-/* Persistent navigation and collapsible journal */
-main{--rail:78px;--panel:min(34vw,458px);margin:3dvh auto;min-height:94dvh;display:grid;grid-template-columns:var(--rail) minmax(0,1fr);transition:grid-template-columns .32s ease}
-main.today{grid-template-columns:var(--rail) var(--panel) minmax(0,1fr)}
-main.folded.today{grid-template-columns:var(--rail) 0px minmax(0,1fr)}
-.rail{display:block;border-right:1px solid var(--line);position:relative}
-.rail>div{display:grid;gap:12px;position:sticky;top:22vh;margin-top:22vh;justify-content:center}
-.rail button{color:var(--ink);width:56px;min-height:64px;padding:0;display:grid;align-content:center;justify-items:center;gap:5px;font-size:13px;border-radius:18px}
-.rail button[aria-current=page]{background:var(--sand);font-weight:bold}
+/* The expanded journal and navigation share one surface. */
+main{--rail:78px;--panel:min(40vw,530px);margin:3dvh auto;min-height:94dvh;display:grid;grid-template-columns:var(--rail) minmax(0,1fr);transition:grid-template-columns .32s ease}
+main.today:not(.folded){grid-template-columns:var(--panel) minmax(0,1fr)}
+.rail{position:relative;background:var(--sand);min-width:0;overflow:clip;display:grid;align-items:center;padding:78px 0}
+.rail nav{position:sticky;top:22vh;display:grid;justify-content:center;gap:12px}
+.rail button{color:var(--ink);padding:0}
+.rail nav button{width:56px;min-height:64px;display:grid;align-content:center;justify-items:center;gap:5px;font-size:14px;border-radius:18px}
+.rail nav button[aria-current=page]{background:var(--paper);font-weight:bold}
 .rail svg{width:23px}
 .rail sup{position:absolute;right:4px;top:2px;font:12px/18px sans-serif;min-width:18px;background:var(--warn);color:var(--paper);border-radius:50%}
-#theme,#fold{position:absolute;left:calc(50% - 28px);min-height:48px}
+#theme,#fold{position:absolute;width:46px;left:calc(50% - 23px)}
 #theme{bottom:20px}
 #fold{top:20px}
 .folded #fold svg{transform:scaleX(-1)}
-#journal{overflow:hidden;background:var(--sand);display:grid;align-items:center}
-#journal>div{width:var(--panel);padding:8% 0 8% calc(var(--panel)*.12)}
-#journal h1{font-size:min(6vw,80px)}
-#journal .art{width:86%;margin:40px 0 0 -2%}
+#journal{display:none}
+.today:not(.folded) .rail{grid-template-rows:1fr auto;padding:72px 0 7%;background:linear-gradient(90deg,var(--sand) 0%,color-mix(in srgb,var(--sand) 70%,var(--paper)) 80%,var(--paper))}
+.today:not(.folded) #fold{left:6%}
+.today:not(.folded) #theme{inset:20px 9% auto auto}
+.today:not(.folded) #journal{display:block;width:var(--panel);text-align:center;padding-right:4%}
+#journal h1{font-size:min(6vw,80px);margin:12px 0}
+#journal .art{width:72%;max-width:342px;margin:32px auto 18px}
+#journal button.warn{color:var(--warn);width:auto}
+.today:not(.folded) .rail nav{position:static;grid-template-columns:repeat(4,1fr);gap:0;width:calc(var(--panel)*.82);margin-left:calc(var(--panel)*.07);justify-items:center}
+.today:not(.folded) .rail nav button[aria-current=page]{background:none}
+.today:not(.folded) .rail nav button[aria-current=page]:after{content:"";position:absolute;bottom:-4px;width:34px;height:4px;border-top:3px solid;border-radius:50%;transform:rotate(-5deg)}
 .clock{margin:auto 0;padding:36px 4%;width:100%}
 .clock .dial{width:min(100%,550px)}
 .period{font:32px Ink}
@@ -125,7 +132,7 @@ main.folded.today{grid-template-columns:var(--rail) 0px minmax(0,1fr)}
 .content{min-width:0;width:84%}
 @media(max-width:960px){main{width:100%;margin:0;min-height:100dvh;border-radius:0;--rail:64px}.content{width:90%}.clock .more{left:calc(50% + 52px)}}
 @media(max-width:759px){
- main{--rail:58px;--panel:calc(100vw - var(--rail))}
+ main{--rail:58px;--panel:100vw}
  .today:not(.folded) .clock{display:none}
  .rail button{width:50px}
  #journal h1{font-size:14vw}
@@ -136,7 +143,7 @@ main.folded.today{grid-template-columns:var(--rail) 0px minmax(0,1fr)}
  .entry .actions{justify-content:start}
  .item h2{max-width:65%}
  .spread{flex-wrap:wrap}
- .rail>div{gap:0}
+ .rail nav{gap:0}
 }
-@media(max-height:550px){.rail>div{position:static;margin:80px auto;justify-items:center}}
+@media(max-height:550px){.rail nav{position:static}}
 @media(prefers-reduced-motion:reduce){main{transition:none}}
