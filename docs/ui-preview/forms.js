@@ -72,7 +72,7 @@ function preferences(){
  <label class="switch"><input type="checkbox" name="notify" ${settings.notify?'checked':''}>开启通知（模拟）</label>
  <button class="primary">保存设置</button></form></article>
  <article><h2>关于</h2><div><p>药期提醒　1.0.2</p><p>本次演示数据仅在当前页面有效，刷新后重置。不会发出系统通知。</p>
- <button class="link" onclick="privacy()">隐私说明</button></div></article></section>`
+ <button class="link" onclick="privacy()">隐私说明</button>　<button class="link" onclick="resetDemo()">重置演示</button></div></article></section>`
 }
 function saveSettings(e){
  e.preventDefault()

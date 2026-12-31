@@ -14,6 +14,13 @@ with sync_playwright() as pw:
     def click(label):
         page.get_by_role("button", name=label, exact=True).first.click()
 
+    click("收起今日用药")
+    page.wait_for_function("document.querySelector('#journal').offsetWidth===0")
+    click("计划")
+    click("今日")
+    assert page.locator("#fold").get_attribute("aria-expanded") == "false"
+    click("展开今日用药")
+    page.wait_for_function("document.querySelector('#journal').offsetWidth>300")
     for w, h in [(1280, 800), (800, 1280), (390, 844)]:
         page.set_viewport_size(dict(width=w, height=h))
         for mode in range(2):
@@ -23,8 +30,12 @@ with sync_playwright() as pw:
             page.locator("#theme").click()
 
     click("今日")
+    click("收起今日用药")
     click("完成打卡")
+    click("展开今日用药")
+    click("收起今日用药")
     click("撤销")
+    click("更多操作")
     click("今日跳过")
     assert "今日已跳过" in page.locator(".clock").inner_text()
     click("撤销")
@@ -59,12 +70,15 @@ with sync_playwright() as pw:
     page.uncheck("[name=notify]")
     click("保存设置")
     click("今日")
+    click("展开今日用药")
     click("通知未开启 · 去设置")
     assert not page.is_checked("[name=notify]")
     click("药箱")
     click("即将过期")
     assert page.locator(".item").count() == 0
+    click("设置")
     click("重置演示")
+    click("收起今日用药")
     click("计划")
     for _ in range(3):
         click("编辑计划")

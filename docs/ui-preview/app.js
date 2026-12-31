@@ -1,6 +1,24 @@
 const icon=path=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
 const art=id=>`<svg aria-hidden="true" class="art" viewBox="${id==='scene'?'-188 -211 376 235':'-125 -210 250 230'}"><use href="#${id}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" filter="url(#pen)"/></svg>`
-function toggleTheme(){theme.textContent=document.body.classList.toggle("dark")?"浅色模式":"深色模式"}
+let folded=window.innerWidth<760
+function toggleTheme(){
+ document.body.classList.toggle('dark')
+ updateRail()
+}
+function updateRail(){
+ const dark=document.body.classList.contains('dark')
+ const themeButton=document.querySelector('#theme')
+ themeButton.title=themeButton.ariaLabel=dark?'浅色模式':'深色模式'
+ themeButton.innerHTML=icon(dark?'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0':'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z')
+}
+function togglePanel(){
+ folded=!folded
+ app.classList.toggle('folded',folded)
+ const toggle=document.querySelector('#fold')
+ toggle.title=toggle.ariaLabel=folded?'展开今日用药':'收起今日用药'
+ toggle.setAttribute('aria-expanded',!folded)
+ document.querySelector('#journal').inert=folded
+}
 function dial(time){
  const [h,m]=time.split(":").map(Number)
  const ticks=Array.from({length:61},(_,i)=>`<path transform="rotate(${i*3-90} 300 280)" d="M300 20v${i%5?9:22}" stroke-width="${i%5?1:2}"/>`).join('')
@@ -26,11 +44,22 @@ function message(s){
  timer=setTimeout(()=>toast.textContent='',2000)
 }
 function go(i){page=i;render();window.scrollTo(0,0)}
+const paths=[
+ 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2',
+ 'M6 4h12q2 0 2 2v13q0 2-2 2H6q-2 0-2-2V6q0-2 2-2M8 2v4m8-4v4M4 9h16M9 15l2 2 4-4',
+ 'M8 7V5q0-2 2-2h4q2 0 2 2v2M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2M12 11v5m-2.5-2.5h5',
+ 'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0'
+]
 function render(){
- app.className=page===0?'a':''
- app.innerHTML=`<div class="bar"><div class="brand">${icon('M3 12L12 4a5.6 5.6 0 0 1 8 8l-8 8a6 6 0 0 1-9-8ZM8 8l8 8')}药期提醒</div>
- <nav class="tabs">${pages.map((s,i)=>`<button class="${i===page?'current':''}" onclick="go(${i})">${s}</button>`).join('')}</nav></div>
+ const label=folded?'展开今日用药':'收起今日用药'
+ const count=meds.filter(m=>['即将过期','已过期'].includes(statusOf(m))).length
+ app.className=(page===0?'today ':'')+(folded?'folded':'')
+ app.innerHTML=`<nav class="rail" aria-label="主导航">
+ ${page===0?`<button id="fold" aria-expanded="${!folded}" aria-controls="journal" aria-label="${label}" title="${label}" onclick="togglePanel()">${icon('M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2M9 4v16M16 9l-3 3 3 3')}</button>`:''}
+ <div>${pages.map((s,i)=>`<button aria-label="${s}" aria-current="${i===page?'page':'false'}" title="${i===2&&count?count+' 件药品需留意':s}" onclick="go(${i})">${icon(paths[i])}${s}${i===2&&count?`<sup>${count}</sup>`:''}</button>`).join('')}</div>
+ <button id="theme" onclick="toggleTheme()"></button></nav>
  ${[home,agenda,cabinet,preferences][page]()}`
+ updateRail()
 }
 function mark(i,j,state){
  plans[i].items[j].state=state;render()
@@ -40,17 +69,20 @@ const pending=p=>p.items.filter(x=>!x.state).length
 function actions(i,j){
  const item=plans[i].items[j]
  return `<div class="actions">${item.state?`<span>${item.state===1?'已打卡':'今日已跳过'}</span><button class="outline" onclick="mark(${i},${j},0)">撤销</button>`:
- `<button class="primary" onclick="mark(${i},${j},1)">完成打卡</button><button onclick="mark(${i},${j},2)">今日跳过</button>`}</div>`
+ `<button class="primary" onclick="mark(${i},${j},1)">完成打卡</button><button class="more" aria-label="更多操作" title="更多操作" onclick="skipMenu(${i},${j})">···</button>`}</div>`
+}
+function skipMenu(i,j){
+ modal(`<h2>${escapeText(plans[i].items[j].label)}</h2><p>跳过后，今天不再提醒这一项。</p><button class="primary" onclick="detail.close();mark(${i},${j},2)">今日跳过</button>`)
 }
 function home(){
  const p=plans[selected],left=plans.reduce((n,x)=>n+pending(x),0)
- return `<div class="journal content"><aside><p>12 月 31 日　星期四</p><h1>今日用药</h1>
+ return `<aside id="journal" ${folded?'inert':''}><div><p>12 月 31 日　星期四</p><h1>今日用药</h1>
  <p>${!p?'还没有用药计划':left?`还有 ${left} 项待打卡`:'今天的清单已处理'}</p>${art('scene')}${settings.notify?"":`<button class="link warn" onclick="go(3)">通知未开启 · 去设置</button><br>`}
- <button class="link" onclick="filter=0;go(2)">药箱 · ${meds.filter(m=>['即将过期','已过期'].includes(statusOf(m))).length} 件需留意　→</button></aside>
- <section class="clock">${!p?emptyPlan():`<button class="link" onclick="go(1)">${escapeText(p.name)}　/　查看计划</button>
+ </div></aside>
+ <section class="clock">${!p?emptyPlan():`<p class="period">${escapeText(p.name)}</p>
  ${dial(p.time)}<h1>${p.time}</h1>
  <div class="doses">${p.items.map((x,j)=>`<section><h2>${escapeText(x.label)}</h2>${actions(selected,j)}</section>`).join('')}</div>
- <nav>${plans.map((x,i)=>`<button class="${i===selected?'current':''}" onclick="selected=${i};render()">${x.time}${pending(x)?'':' · 已处理'}</button>`).join('')}</nav>`}</section></div>`
+ <nav>${plans.map((x,i)=>`<button class="${i===selected?'current':''}" onclick="selected=${i};render()">${x.time}${pending(x)?'':' · 已处理'}</button>`).join('')}</nav>`}</section>`
 }
 const emptyPlan=()=>`<center><h2>还没有用药计划</h2><button class="primary" onclick="editPlan()">制定计划</button></center>`
 function agenda(){
