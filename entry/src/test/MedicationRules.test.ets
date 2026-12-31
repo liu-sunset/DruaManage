@@ -1,6 +1,7 @@
 import { describe, it, expect } from '@ohos/hypium';
-import { MedicationCheckStatus, MedicationDayItem, MedicationDayPlan } from '../main/ets/model/Medication';
+import { MedicationCheckStatus, MedicationDayItem, MedicationDayPlan, MedicationToday } from '../main/ets/model/Medication';
 import {
+  appendDayItem,
   buildMedicationSlots,
   canReserveReminderSlots,
   formatMedicationTime,
@@ -33,6 +34,29 @@ function dayPlan(statuses: MedicationCheckStatus[]): MedicationDayPlan {
 
 export default function medicationRulesTest() {
   describe('MedicationRulesTest', () => {
+    it('keeps_daily_totals_and_completion_equivalent_for_every_item_order', 0, () => {
+      const today = new MedicationToday();
+      const cases: number[][] = [[], [1, 2], [0, 1, 2], [2, 0], [1, 0]];
+      for (const states of cases) {
+        const plan = new MedicationDayPlan();
+        today.plans.push(plan);
+        for (const state of states) {
+          const item = new MedicationDayItem();
+          item.status = state as MedicationCheckStatus;
+          appendDayItem(today, plan, item);
+          expect(plan.completed).assertEqual(planCompleted(plan));
+        }
+        expect(plan.completed).assertEqual(planCompleted(plan));
+        expect(plan.items.length).assertEqual(states.length);
+        expect(plan.takenCount).assertEqual(states.filter((s: number) => s === 1).length);
+        expect(plan.skippedCount).assertEqual(states.filter((s: number) => s === 2).length);
+        expect(plan.pendingCount).assertEqual(states.filter((s: number) => s === 0).length);
+      }
+      expect(today.totalCount).assertEqual(9);
+      expect(today.completedCount).assertEqual(6);
+      expect(today.pendingCount).assertEqual(3);
+    });
+
     it('parses_one_medicine_per_line_and_ignores_blank_lines', 0, () => {
       const result = parseMedicationLines('阿莫西林 2 粒\r\n\n  维生素 C 1 片  \n- 降压药 1 片');
       expect(result.error).assertEqual('');

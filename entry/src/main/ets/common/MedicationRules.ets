@@ -1,4 +1,4 @@
-import { MedicationCheckStatus, MedicationDayPlan } from '../model/Medication';
+import { MedicationCheckStatus, MedicationDayItem, MedicationDayPlan, MedicationToday } from '../model/Medication';
 
 export const MAX_PLAN_NAME_LENGTH: number = 30;
 export const MAX_MEDICATION_ITEM_LENGTH: number = 100;
@@ -104,6 +104,23 @@ export function slotsStillAheadToday(timeMinutes: number, now: Date): number[] {
     }
   }
   return result;
+}
+
+export function appendDayItem(today: MedicationToday, plan: MedicationDayPlan, item: MedicationDayItem): void {
+  plan.items.push(item);
+  today.totalCount++;
+  if (item.status === MedicationCheckStatus.TAKEN) {
+    plan.takenCount++;
+    today.completedCount++;
+  } else if (item.status === MedicationCheckStatus.SKIPPED) {
+    plan.skippedCount++;
+    today.completedCount++;
+  } else {
+    plan.pendingCount++;
+    today.pendingCount++;
+  }
+  // Match planCompleted even for legacy status values: only PENDING blocks completion.
+  plan.completed = (plan.items.length === 1 || plan.completed) && item.status !== MedicationCheckStatus.PENDING;
 }
 
 export function planCompleted(plan: MedicationDayPlan): boolean {

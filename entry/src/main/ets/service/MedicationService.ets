@@ -4,7 +4,7 @@ import {
   MAX_MEDICATION_ITEM_LENGTH,
   MAX_MEDICATION_ITEMS,
   normalizePlanName,
-  planCompleted,
+  appendDayItem,
   validatePlanName
 } from '../common/MedicationRules';
 import {
@@ -16,6 +16,16 @@ import {
   MedicationPlanItem,
   MedicationToday
 } from '../model/Medication';
+
+// Keep filters on the joins: empty plans and items without today's check-in must survive.
+// The check-in primary key guarantees at most one match for each item and day.
+const TODAY_SQL = `SELECT p.id AS plan_id, p.name, p.time_minutes,
+  i.id AS item_id, i.text, i.position, c.status
+  FROM medication_plan p
+  LEFT JOIN medication_plan_item i ON i.plan_id = p.id AND i.deleted_at IS NULL
+  LEFT JOIN medication_checkin c ON c.plan_id = p.id AND c.item_id = i.id AND c.day_key = ?
+  WHERE p.deleted_at IS NULL
+  ORDER BY p.time_minutes, p.id, i.position, i.id`;
 
 export class MedicationService {
   private static async loadItems(planId: number): Promise<MedicationPlanItem[]> {
@@ -198,65 +208,46 @@ export class MedicationService {
     }
   }
 
-  private static async readDayCheckins(dayKey: string): Promise<MedicationCheckIn[]> {
-    const store = await DbHelper.getStore();
-    const rs = await store.querySql(
-      'SELECT plan_id, item_id, day_key, status, updated_at FROM medication_checkin WHERE day_key = ?',
-      [dayKey]);
-    const rows: MedicationCheckIn[] = [];
-    while (rs.goToNextRow()) {
-      const row = new MedicationCheckIn();
-      row.planId = rs.getLong(rs.getColumnIndex('plan_id'));
-      row.itemId = rs.getLong(rs.getColumnIndex('item_id'));
-      row.dayKey = rs.getString(rs.getColumnIndex('day_key'));
-      row.status = rs.getLong(rs.getColumnIndex('status')) as MedicationCheckStatus;
-      row.updatedAt = rs.getLong(rs.getColumnIndex('updated_at'));
-      rows.push(row);
-    }
-    rs.close();
-    return rows;
-  }
-
   static async getToday(dayKey: string): Promise<MedicationToday> {
+    const store = await DbHelper.getStore();
     const result = new MedicationToday();
     result.dayKey = dayKey;
-    const plans = await MedicationService.listPlans();
-    const checkins = await MedicationService.readDayCheckins(dayKey);
-    for (const plan of plans) {
-      const dayPlan = new MedicationDayPlan();
-      dayPlan.id = plan.id;
-      dayPlan.name = plan.name;
-      dayPlan.timeMinutes = plan.timeMinutes;
-      const items = await MedicationService.loadItems(plan.id);
-      for (const item of items) {
-        const dayItem = new MedicationDayItem();
-        dayItem.id = item.id;
-        dayItem.planId = item.planId;
-        dayItem.text = item.text;
-        dayItem.position = item.position;
-        for (const checkin of checkins) {
-          if (checkin.planId === item.planId && checkin.itemId === item.id) {
-            dayItem.status = checkin.status;
-            break;
-          }
+    const rs = await store.querySql(TODAY_SQL, [dayKey]);
+    try {
+      const planId = rs.getColumnIndex('plan_id');
+      const name = rs.getColumnIndex('name');
+      const minutes = rs.getColumnIndex('time_minutes');
+      const itemId = rs.getColumnIndex('item_id');
+      const text = rs.getColumnIndex('text');
+      const position = rs.getColumnIndex('position');
+      const status = rs.getColumnIndex('status');
+      let plan: MedicationDayPlan | undefined = undefined;
+      while (rs.goToNextRow()) {
+        const id = rs.getLong(planId);
+        if (plan === undefined || plan.id !== id) {
+          plan = new MedicationDayPlan();
+          plan.id = id;
+          plan.timeMinutes = rs.getLong(minutes);
+          plan.name = normalizePlanName(rs.getString(name), plan.timeMinutes);
+          result.plans.push(plan);
         }
-        dayPlan.items.push(dayItem);
-        if (dayItem.status === MedicationCheckStatus.TAKEN) {
-          dayPlan.takenCount++;
-          result.completedCount++;
-        } else if (dayItem.status === MedicationCheckStatus.SKIPPED) {
-          dayPlan.skippedCount++;
-          result.completedCount++;
-        } else {
-          dayPlan.pendingCount++;
-          result.pendingCount++;
+        if (rs.isColumnNull(itemId)) {
+          continue;
         }
-        result.totalCount++;
+        const item = new MedicationDayItem();
+        item.id = rs.getLong(itemId);
+        item.planId = id;
+        item.text = rs.getString(text);
+        item.position = rs.getLong(position);
+        if (!rs.isColumnNull(status)) {
+          item.status = rs.getLong(status) as MedicationCheckStatus;
+        }
+        appendDayItem(result, plan, item);
       }
-      dayPlan.completed = planCompleted(dayPlan);
-      result.plans.push(dayPlan);
+      return result;
+    } finally {
+      rs.close();
     }
-    return result;
   }
 
   static async setCheckin(planId: number, itemId: number, dayKey: string,
