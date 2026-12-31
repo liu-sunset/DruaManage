@@ -19,15 +19,53 @@ function togglePanel(){
  toggle.setAttribute('aria-expanded',!folded)
  document.querySelector('#journal').inert=folded
 }
+// Single-stroke numerals share a 34 × 58 writing box.
+const digits=[
+ 'M19 2C-2 0-4 57 15 57C36 57 39 0 18 2',
+ 'M6 16L21 2Q18 29 17 56M6 56L30 55',
+ 'M3 15C7-6 38-2 31 18Q28 29 2 55Q17 53 33 55',
+ 'M3 7Q15 4 31 3L13 25C43 20 34 68 3 53',
+ 'M22 2Q11 22 1 37L34 35M26 18L24 57',
+ 'M32 3L8 4L5 26C39 7 39 69 2 53',
+ 'M28 2C6 10-9 57 15 57C34 59 40 17 6 31',
+ 'M2 5Q16 2 33 3Q17 31 11 57',
+ 'M17 27C-18 6 30-10 30 11C30 28-4 31 3 49C12 68 56 49 17 27',
+ 'M29 25C-3 49-6 4 17 2C42-1 30 46 8 57'
+]
+function daylight(h){
+ if(h<6||h>=18)return '<path fill="var(--sand)" d="M-5-21C-38-10-15 37 16 14Q22 9 22 3C3 11-9-4-5-21Z"/><path d="M13-22v12m-6-6h12m14 10v6m-3-3h6"/>'
+ const rays=Array.from({length:h<11?7:12},(_,i)=>`<path transform="rotate(${i*30-90})" d="M0-22l1-${i%2?5:9}"/>`).join('')
+ return h<11?`${rays}<path d="M-17 1C-15-22 16-20 17 1M-35 2Q2 0 34 2M-17 10H19m-25 8H7"/>`:
+ `${rays}<path fill="var(--sand)" d="M0-15C22-16 20 16 0 16C-21 16-20-15 1-15Z"/>`
+}
 function dial(time){
- const [h,m]=time.split(":").map(Number)
- const ticks=Array.from({length:61},(_,i)=>`<path transform="rotate(${i*3-90} 300 280)" d="M300 20v${i%5?9:22}" stroke-width="${i%5?1:2}"/>`).join('')
- return `
- <svg class="dial" viewBox="0 0 600 263" fill="none" stroke="currentColor">
- <path d="M40 280a260 260 0 0 1 520 0" fill="var(--sand)" stroke="none"/>${ticks}
- <circle transform="rotate(${(h+m/60)*7.5-90} 300 280)" cx="300" cy="20" r="10" fill="currentColor"/>
- <g transform="translate(300 112)" stroke-width="3" stroke-linecap="round" filter="url(#pen)">
- ${h>=18||h<6?'<path d="M-5-30A29 29 0 1 0 29 6Q-10 10-5-30Z"/>':'<circle r="22"/>'+Array.from({length:12},(_,i)=>`<path transform="rotate(${30*i})" d="M0-33v-10"/>`).join('')}</g></svg>`
+ const h=Number(time.slice(0,2))
+ const ticks=Array.from({length:60},(_,i)=>{
+  const a=i*6+Math.sin(i*2)*.45
+  return `<path transform="rotate(${a} 230 226)" stroke-width="${i%5?2.5:4}" d="M230 96l${Math.cos(i)} ${i%5?2:i%15?10:15}"/>`
+ }).join('')
+ const numbers=[...time].map((d,i)=>i===2?'<path stroke-width="8" d="M230 214v1m-1 24v1"/>':
+  `<path transform="translate(${[133,180,0,248,295][i]} 198) rotate(${[1,-2,0,2,-1][i]})" d="${digits[d]}"/>`).join('')
+ const bells=[1,-1].map(k=>`<g transform="translate(230 0) scale(${k} 1)">
+  <path d="M-104 94l-14-18M-137 43l-6-10M-148 35l11-7"/>
+  <path fill="var(--sand)" d="M-173 103C-196 53-127 7-88 50Q-131 72-173 103Z"/>
+  <path stroke-width="2" d="M-171 84q-2-22 25-40M-163 91l-7-8m14 3-9-11m15 7-10-12m17 7-11-13"/>
+  <path d="M-91 338l-19 45q-2 7 9 5l37-37" fill="var(--sand)"/>
+  <path stroke-width="3" d="M-187 45l-9-13m-4 27-16-6M-181 322l-6 8m17-1-5 8"/>
+ </g>`).join('')
+ return `<svg class="dial" viewBox="0 0 460 414" role="img" aria-label="${time}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+ <g filter="url(#pen)" stroke-width="4">
+ <path stroke-width="2" d="M56 390q178-6 345 1m-303 7 117 1m29 0 61-1"/>
+ ${bells}
+ <path d="M230 68V44m-14-3q14-3 28 0" stroke-width="6"/>
+ <path fill="var(--sand)" d="M230 66C443 62 443 389 229 383C18 383 16 69 230 66Z"/>
+ <path fill="var(--paper)" stroke-width="3" d="M232 81C423 79 421 369 229 368C39 369 35 81 232 81Z"/>
+ <path stroke-width="1.6" d="M80 214q7-82 81-117m202 188q-33 76-123 89"/>
+ ${ticks}
+ <g transform="translate(230 153)" stroke-width="3.2">${daylight(h)}</g>
+ <g stroke-width="5.8">${numbers}</g>
+ <path stroke-width="2.5" d="M189 295q36-6 82 0m-65 6q28-3 49-1"/>
+ </g></svg>`
 }
 
 const escapeText=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
@@ -84,7 +122,7 @@ function journal(){
 function home(){
  const p=plans[selected]
  return `<section class="clock">${!p?emptyPlan():`<p class="period">${escapeText(p.name)}</p>
- ${dial(p.time)}<h1>${p.time}</h1>
+ ${dial(p.time)}
  <div class="doses">${p.items.map((x,j)=>`<section><h2>${escapeText(x.label)}</h2>${actions(selected,j)}</section>`).join('')}</div>
  <nav>${plans.map((x,i)=>`<button class="${i===selected?'current':''}" onclick="selected=${i};render()">${x.time}${pending(x)?'':' · 已处理'}</button>`).join('')}</nav>`}</section>`
 }

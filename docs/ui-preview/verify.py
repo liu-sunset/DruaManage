@@ -26,6 +26,15 @@ with sync_playwright() as pw:
 
     page.evaluate("Promise.all(document.getAnimations().map(a=>a.finished))")
     check_nav(True)
+    for slot in ["08:00 · 已处理", "20:00", "12:30"]:
+        click(slot)
+        assert page.get_by_role("img", name=slot[:5]).is_visible()
+    assert page.evaluate("""() => ['04:59','06:37','12:18','23:46'].every(t=>{
+        const box=document.createElement('div')
+        box.innerHTML=dial(t)
+        return !box.innerHTML.includes('undefined') &&
+          [...box.querySelectorAll('path')].every(p=>p.getTotalLength()>0)
+    })""")
     click("收起今日用药")
     page.wait_for_function("document.querySelector('#journal').offsetWidth===0")
     page.evaluate("Promise.all(document.getAnimations().map(a=>a.finished))")
@@ -45,6 +54,8 @@ with sync_playwright() as pw:
 
     click("今日")
     click("收起今日用药")
+    face = page.locator(".dial").bounding_box()
+    assert face["x"] >= 0 and face["x"] + face["width"] <= 390
     click("完成打卡")
     click("展开今日用药")
     click("收起今日用药")

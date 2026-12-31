@@ -38,7 +38,7 @@ p{line-height:1.7;margin:8px 0}
 .check svg{width:22px}
 .clock{text-align:center;position:relative;padding:0 0 3%}
 .dial{width:min(100%,650px);margin:auto;display:block;color:var(--ink)}
-.clock h1{margin:-12% auto 0;font-size:clamp(72px,9vw,124px)}
+
 .clock h2{font:24px "Microsoft YaHei";color:var(--text)}
 .clock .primary{margin:16px auto 32px;padding:0 46px;min-height:54px}
 .clock nav{justify-content:center;gap:10px}
@@ -52,17 +52,17 @@ dialog::backdrop{background:#21191166}
 .close{float:right;font-size:26px}
 dialog .art{width:180px;margin:auto}
 dialog .primary{width:100%;margin-top:22px}
-@media(max-width:920px){header small{display:none}.content{margin:auto 5%}.list{padding-left:3%}.row{gap:12px}.clock h1{margin-top:-80px}}
-@media(max-width:700px){header{height:68px}button{padding:0 9px}header button{font-size:12px}.bar{padding:14px 4%;gap:2px}.brand{font-size:23px}.brand svg{display:none}.tabs button{font-size:16px}.journal{display:block}.a:before{display:none}.journal aside{background:var(--sand);padding:18px;border-radius:20px;position:relative}.journal .art{width:42%;position:absolute;right:4%;bottom:16%}.list{padding:18px 0}.row{min-height:82px}.row strong{font-size:17px}.shelf{display:block}.item{display:flex;width:100%;align-items:center;gap:12px}.item .art{width:28%;margin:0}.item h2{font-size:23px;margin:0}.clock h1{margin-top:-11%}.clock nav{gap:0;font-size:14px}h1{font-size:42px}.spread h2{font-size:31px}}
-nav button{position:relative}body button{transition:opacity .18s}.clock h1{margin-top:max(-10%, -100px)}
+@media(max-width:920px){header small{display:none}.content{margin:auto 5%}.list{padding-left:3%}.row{gap:12px}}
+@media(max-width:700px){header{height:68px}button{padding:0 9px}header button{font-size:12px}.bar{padding:14px 4%;gap:2px}.brand{font-size:23px}.brand svg{display:none}.tabs button{font-size:16px}.journal{display:block}.a:before{display:none}.journal aside{background:var(--sand);padding:18px;border-radius:20px;position:relative}.journal .art{width:42%;position:absolute;right:4%;bottom:16%}.list{padding:18px 0}.row{min-height:82px}.row strong{font-size:17px}.shelf{display:block}.item{display:flex;width:100%;align-items:center;gap:12px}.item .art{width:28%;margin:0}.item h2{font-size:23px;margin:0}.clock nav{gap:0;font-size:14px}h1{font-size:42px}.spread h2{font-size:31px}}
+nav button{position:relative}body button{transition:opacity .18s}
 
 .journal{grid-template-columns:40% 60%;padding:2% 0 5%}
 .journal .art{width:90%;margin-top:22px}
 .journal aside h1{font-size:clamp(42px,5.6vw,82px)}
 .link{color:var(--ink);padding:0 4px;text-decoration:underline;text-underline-offset:6px}
 .clock{padding:0 0 0 8%;min-width:0}
-.clock .dial{width:min(100%,510px);margin:12px auto 0}
-.clock h1{font-size:clamp(64px,7.4vw,100px);margin:-.64em auto 0}
+
+
 .clock .primary{margin:0;min-height:48px;padding:0 34px}
 .clock nav,.filters{flex-wrap:wrap}
 .clock nav{margin-top:16px}
@@ -96,7 +96,7 @@ textarea{resize:vertical;line-height:1.6}
 .types .art{width:78px}
 input:is([type=radio],[type=checkbox]){width:20px;min-height:20px;margin:0;accent-color:var(--ink);cursor:pointer}
 output:not(:empty){position:fixed;bottom:34px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:12px 26px;border-radius:24px;pointer-events:none}
-@media(max-width:960px){.actions{gap:4px}.actions button{padding:0 12px}.journal .art{width:96%}.clock h1{margin-top:-.48em}}
+@media(max-width:960px){.actions{gap:4px}.actions button{padding:0 12px}.journal .art{width:96%}}
 @media(max-width:700px){header{justify-content:flex-end}.bar{flex-wrap:wrap}.clock{padding:8px 0}.journal .art{width:36%;bottom:25%}.journal aside h1{font-size:36px}.journal .link{font-size:13px}article{display:block}article>:first-child{width:auto}.item{flex-wrap:wrap}.item p{width:100%;margin:0}.types .art{width:54px}.pair{flex-wrap:wrap}.pair label{min-width:124px}.content:not(.journal) h1{font-size:34px}.tabs button{padding:0 7px}.filters{font-size:14px}dialog{padding:20px}}
 /* The expanded journal and navigation share one surface. */
 main{--rail:78px;--panel:min(40vw,530px);margin:3dvh auto;min-height:94dvh;display:grid;grid-template-columns:var(--rail) minmax(0,1fr);transition:grid-template-columns .32s ease}
@@ -124,8 +124,11 @@ main.today:not(.folded){grid-template-columns:var(--panel) minmax(0,1fr)}
 .today:not(.folded) .rail nav button[aria-current=page]{background:none}
 .today:not(.folded) .rail nav button[aria-current=page]:after{content:"";position:absolute;bottom:-4px;width:34px;height:4px;border-top:3px solid;border-radius:50%;transform:rotate(-5deg)}
 .clock{margin:auto 0;padding:36px 4%;width:100%}
-.clock .dial{width:min(100%,550px)}
-.period{font:32px Ink}
+
+.period{font:30px Ink;margin:0 0 6px}
+.clock .dial{width:min(95%,48dvh,445px);min-width:min(100%,264px);margin:0 auto 16px}
+.clock h2{margin:8px 0 15px}
+.clock{padding-block:22px}
 .more{font-weight:bold;letter-spacing:3px;font-size:20px;color:var(--ink)}
 .clock .actions{position:relative}
 .clock .more{position:absolute;left:calc(50% + 73px);padding:0 10px}
@@ -136,7 +139,7 @@ main.today:not(.folded){grid-template-columns:var(--panel) minmax(0,1fr)}
  .today:not(.folded) .clock{display:none}
  .rail button{width:50px}
  #journal h1{font-size:14vw}
- .clock h1{font-size:14vw;margin-top:-.42em}
+
  .clock nav{flex-wrap:wrap}
  .clock .more{padding:0 6px}
  .entry{display:block}
